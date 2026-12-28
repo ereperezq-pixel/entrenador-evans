@@ -1,0 +1,1718 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Tutorial Evans contra Ac5</title>
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#ecefe8; --card:#fbfcfa; --ink:#1d241e; --muted:#5c665d;
+    --line:#d4dbd0; --accent:#177245; --accent-ink:#ffffff;
+    --rival:#b23a2e; --contrast-bg:#fdf3e3; --contrast-line:#e3c07a; --contrast-ink:#5c4510;
+    --chip:#e2e8dd; --chip-on:#177245; --chip-on-ink:#fff;
+    --sq-light:#f0d9b5; --sq-dark:#b58863;
+    --hl-from:rgba(23,114,69,.45); --hl-to:rgba(23,114,69,.65);
+    --hl-last:rgba(246,205,64,.55); --hl-rival:rgba(178,58,46,.45);
+    --shadow:0 10px 30px rgba(29,36,30,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141814; --card:#1e241e; --ink:#e8ede6; --muted:#a3ada1;
+      --line:#333c33; --accent:#2e9e63; --rival:#e0685a;
+      --contrast-bg:#2e2818; --contrast-line:#7a6428; --contrast-ink:#ecd9a3;
+      --chip:#262e26; --chip-on:#2e9e63;
+      --sq-light:#e8cf9f; --sq-dark:#9a6f47;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:14px 14px 40px}
+  h1,h2,h3{font-family:"Iowan Old Style",Palatino,Georgia,serif;line-height:1.2}
+  .lead{margin:2px 0 12px;font-size:1.02rem}
+  .lead b{white-space:nowrap}
+  .lead .sub{color:var(--muted)}
+
+  /* Variant selector */
+  .variants{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .variants button{
+    border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    border-radius:999px;padding:9px 14px;font-size:.95rem;font-weight:600;cursor:pointer;
+    min-height:42px;
+  }
+  .variants button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:transparent}
+  .variants button:active{transform:translateY(1px)}
+
+  .boardcol{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
+  .panel{margin-top:6px}
+  @media (max-width:899px){
+    .lead{font-size:.98rem;margin-bottom:10px}
+    .variants{gap:6px;margin-bottom:10px}
+    .variants button{padding:7px 11px;font-size:.9rem;min-height:38px}
+  }
+  @media (min-width:900px){
+    main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:14px 28px;align-items:start}
+    .boardcol{top:14px;padding:0;background:none}
+    .panel{margin-top:0;grid-row:1;grid-column:2}
+    .movelist{grid-row:2;grid-column:1;margin-top:0}
+  }
+
+  .statusbar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 8px}
+  .statusbar .vtitle{font-weight:700;font-size:1.05rem}
+  .statusbar .step{color:var(--muted);font-size:.9rem;white-space:nowrap}
+  .progress{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin:0 2px 10px}
+  .progress i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .45s ease}
+
+  /* Board */
+  .boardbox{position:relative;width:min(100%,560px);margin:0 auto;box-shadow:var(--shadow);border-radius:10px}
+  .board{
+    display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+    aspect-ratio:1/1;border-radius:10px;overflow:hidden;
+  }
+  .sq{
+    position:relative;border:0;padding:0;margin:0;cursor:default;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(30px,9.5vw,52px);line-height:1;min-height:0;
+    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  }
+  @media (min-width:900px){.sq{font-size:52px}}
+  .sq.light{background:var(--sq-light)} .sq.dark{background:var(--sq-dark)}
+  .sq .coord{position:absolute;font-size:11px;font-weight:700;pointer-events:none;opacity:.85}
+  .sq .coord.rank{top:2px;left:3px}
+  .sq .coord.file{bottom:2px;right:4px}
+  .sq.light .coord{color:#9a6f47} .sq.dark .coord{color:#f0d9b5}
+  .sq::after{content:"";position:absolute;inset:0;pointer-events:none}
+  .sq.last::after{background:var(--hl-last)}
+  .sq.from::after{background:var(--hl-from)}
+  .sq.to::after{box-shadow:inset 0 0 0 4px var(--hl-to)}
+  .sq.rival-from::after{background:var(--hl-rival)}
+  .sq.rival-to::after{box-shadow:inset 0 0 0 4px var(--hl-rival)}
+  .sq.sel::after{box-shadow:inset 0 0 0 4px #e8a13a;background:rgba(232,161,58,.35)}
+  body.try .sq{cursor:pointer}
+  .piece{pointer-events:none;position:relative;z-index:1;will-change:transform}
+  .piece.w{color:#fdfdf8;text-shadow:0 0 2px #222,1px 1px 1px #222,-1px -1px 1px #222,1px -1px 1px #222,-1px 1px 1px #222,0 3px 4px rgba(0,0,0,.35)}
+  .piece.b{color:#191919;text-shadow:0 0 2px rgba(255,255,255,.35),0 3px 4px rgba(0,0,0,.35)}
+  .arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+
+  .movelist{margin:12px 2px 0;font-size:.98rem;color:var(--muted);word-spacing:.15em}
+  .movelist .played{color:var(--ink);font-weight:600}
+  .movelist .next{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;color:var(--ink);font-weight:700;padding:0 3px}
+
+  /* Panel */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .rivalnote{
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;
+    font-size:.98rem;background:var(--bg);
+  }
+  .rivalnote b{color:var(--rival)}
+  .panel h2{margin:0 0 8px;font-size:1.55rem}
+  .panel h2 .san{color:var(--accent)}
+  .panel h2 .san.rival{color:var(--rival)}
+  .why{margin:0 0 12px;font-size:1.05rem}
+  .contrast{
+    background:var(--contrast-bg);border:1px solid var(--contrast-line);color:var(--contrast-ink);
+    border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:1rem;
+  }
+  .contrast .tag{font-weight:800;display:block;margin-bottom:2px}
+  .playbtn{
+    display:block;width:100%;border:0;border-radius:14px;cursor:pointer;
+    background:var(--accent);color:var(--accent-ink);
+    font-size:1.25rem;font-weight:800;padding:16px;min-height:60px;
+  }
+  .playbtn:active{transform:translateY(1px)}
+  .playbtn:disabled{opacity:.55;cursor:default;transform:none}
+  .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .controls button{
+    flex:1 1 auto;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    border-radius:12px;padding:11px 12px;font-size:1rem;font-weight:600;cursor:pointer;min-height:46px;
+  }
+  .controls button:disabled{opacity:.45;cursor:default}
+  .trytoggle{
+    display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px 2px;cursor:pointer;
+    font-weight:600;font-size:1rem;min-height:46px;
+  }
+  .trytoggle input{width:26px;height:26px;accent-color:var(--accent);flex:none}
+  .trytoggle small{display:block;font-weight:400;color:var(--muted)}
+  .feedback{min-height:1.5em;margin:10px 2px 0;font-weight:600}
+  .feedback.bad{color:var(--rival)}
+  .feedback.good{color:var(--accent)}
+  .plan{margin:0 0 16px;padding-left:1.25em;font-size:1.05rem}
+  .plan li{margin-bottom:8px}
+  .endnote{
+    background:var(--contrast-bg);border:1px solid var(--contrast-line);color:var(--contrast-ink);
+    border-radius:12px;padding:14px 16px;margin:0 0 16px;font-size:1rem;
+  }
+  .endnote h3{margin:0 0 8px;font-size:1.2rem}
+  .endnote p{margin:0 0 10px}
+  .endnote ul{margin:0 0 10px;padding-left:1.25em}
+  .endnote li{margin-bottom:8px}
+  .endnote p:last-child{margin-bottom:0}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:shake .3s ease 2}
+  @media (prefers-reduced-motion:reduce){
+    .shake{animation:none}.progress i{transition:none}
+  }
+
+  /* Bottom sections */
+  .below{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px}
+  @media (min-width:900px){.below{grid-template-columns:1fr 1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h3{margin:0 0 10px;font-size:1.25rem}
+  .card p{margin:0 0 10px}
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;flex:1 1 140px}
+  .stat .n{display:block;font-size:1.4rem;font-weight:800}
+  .stat .d{color:var(--muted);font-size:.9rem}
+  .rules{margin:0;padding-left:1.25em}
+  .rules li{margin-bottom:8px}
+
+  /* ===== Entrenador interactivo ===== */
+  .tabs{display:flex;gap:8px;margin:0 0 14px}
+  .tabs button{flex:1;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:14px;padding:13px 10px;font-size:1.05rem;font-weight:800;cursor:pointer;min-height:52px}
+  .tabs button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+  .tgrid{display:block}
+  @media (min-width:900px){.tgrid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:14px 28px;align-items:start}
+    .tboardcol{position:sticky;top:14px}}
+  @media (max-width:899px){.tboardcol{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px}}
+  .modebar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .modebar button{flex:1 1 30%;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:12px;padding:11px 8px;font-size:.98rem;font-weight:700;cursor:pointer;min-height:50px}
+  .modebar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+  .evalrow{display:flex;align-items:center;gap:10px;margin:0 2px 8px}
+  .evalbar{flex:1;height:14px;border-radius:7px;background:#2b2b2b;overflow:hidden;border:1px solid var(--line);position:relative}
+  .evalbar i{display:block;height:100%;background:#f5f2e8;transition:width .5s ease}
+  .evalnum{font-weight:800;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+  .tstatus{font-weight:700;margin:0 2px 8px;font-size:1.02rem}
+  .tstatus .think{color:var(--muted);font-weight:600}
+  .sq .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(23,114,69,.55);pointer-events:none;z-index:2}
+  .sq .ring{position:absolute;inset:3%;border-radius:50%;border:5px solid rgba(23,114,69,.65);pointer-events:none;z-index:2}
+  .sq.check::after{background:rgba(200,30,20,.65)}
+  .sq.tsel::after{box-shadow:inset 0 0 0 4px #e8a13a;background:rgba(232,161,58,.4)}
+  .sq.tlast::after{background:var(--hl-last)}
+  .tpanel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-top:12px}
+  @media (min-width:900px){.tpanel{margin-top:0}}
+  .verdict{border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:1.02rem;border:1px solid var(--line);background:var(--bg)}
+  .verdict .vhead{font-weight:800;font-size:1.12rem;display:block;margin-bottom:4px}
+  .verdict.good{border-color:var(--accent)} .verdict.good .vhead{color:var(--accent)}
+  .verdict.mid{border-color:var(--contrast-line);background:var(--contrast-bg);color:var(--contrast-ink)}
+  .verdict.bad{border-color:var(--rival)} .verdict.bad .vhead{color:var(--rival)}
+  .verdict p{margin:0 0 8px}.verdict p:last-child{margin-bottom:0}
+  .pv{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.96rem}
+  .bigbtn{display:block;width:100%;border:0;border-radius:14px;cursor:pointer;background:var(--accent);color:#fff;font-size:1.12rem;font-weight:800;padding:15px;min-height:56px;margin:0 0 10px}
+  .bigbtn.secondary{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+  .bigbtn.rivalbtn{background:var(--rival);color:#fff}
+  .bigbtn:disabled{opacity:.5;cursor:default}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  .btnrow button{flex:1 1 40%;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:12px;padding:12px 10px;font-size:1rem;font-weight:700;cursor:pointer;min-height:50px}
+  .btnrow button:disabled{opacity:.45;cursor:default}
+  .cand{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .cand button{border:1px solid var(--rival);background:var(--card);color:var(--ink);border-radius:999px;padding:11px 16px;font-size:1.05rem;font-weight:800;cursor:pointer;min-height:48px}
+  .cand button.alt{border-color:#2f6db3}
+  .cand .candlabel{width:100%;font-weight:700;color:var(--rival)}
+  .cand .candlabel.alt{color:#2f6db3}
+  .chat{margin:14px 0 0;border-top:1px solid var(--line);padding-top:12px}
+  .chat h3{margin:0 0 10px;font-size:1.15rem}
+  .msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:var(--bg);font-size:.99rem}
+  .msg .who{font-weight:800;display:block;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+  .msg.coach{border-color:var(--accent)} .msg.black{border-color:var(--rival)}
+  .msg p{margin:0 0 6px}.msg p:last-child{margin-bottom:0}
+  .hinttoggle{display:flex;align-items:center;gap:10px;padding:10px 2px;cursor:pointer;font-weight:700;min-height:48px}
+  .hinttoggle input{width:26px;height:26px;accent-color:var(--accent);flex:none}
+  .hinttoggle small{display:block;font-weight:400;color:var(--muted)}
+  .tmovelist{margin:12px 2px 0;font-size:.98rem;color:var(--muted);word-spacing:.12em}
+  .tmovelist .played{color:var(--ink);font-weight:600}
+  .promo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .promo[hidden]{display:none}
+  .promobox{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:center}
+  .promobox h3{margin:0 0 12px}
+  .promorow{display:flex;gap:10px}
+  .promorow button{flex:1;font-size:44px;line-height:1;padding:12px 0;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;min-height:72px;color:#fdfdf8;text-shadow:0 0 2px #222,1px 1px 1px #222,-1px -1px 1px #222}
+  .promorow button small{display:block;font-size:.85rem;font-weight:700;color:var(--ink);text-shadow:none;margin-top:4px}
+  .analysisbar{border:2px solid #2f6db3;border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--bg)}
+  .analysisbar b{color:#2f6db3}
+
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1b1e26"><link rel="apple-touch-icon" href="icon.svg"></head>
+<body>
+<div class="wrap">
+
+  <p class="lead">Contra <b>3...Ac5</b> puntúas <b>41,9&nbsp;%</b> con tu Pianissimo lento.
+  <span class="sub">Juega el arreglo, el <b>gambito Evans 4.b4!</b>, contra el entrenador: te marca la recomendada,
+  pero puedes mover lo que quieras y te valora cada jugada. Y puedes increpar a las negras: «¿por qué no come aquí?».</span></p>
+
+
+  <div class="tabs" role="group" aria-label="Modo">
+    <button id="tabTrainer" type="button" aria-pressed="true">♟ Jugar con entrenador</button>
+    <button id="tabRep" type="button" aria-pressed="false">Repertorio Evans</button>
+  </div>
+
+  <section id="trainer" aria-label="Jugar con entrenador">
+    <div class="modebar" role="group" aria-label="Cómo responden las negras">
+      <button id="modeAuto" type="button" aria-pressed="true">Rival automático</button>
+      <button id="modeManual" type="button" aria-pressed="false">Yo elijo la respuesta negra</button>
+      <button id="modeVaried" type="button" aria-pressed="false">Rival variado</button>
+    </div>
+    <div class="tgrid">
+      <div class="tboardcol">
+        <p class="tstatus" id="tstatus"></p>
+        <div class="evalrow" aria-label="Evaluación">
+          <div class="evalbar"><i id="evalfill"></i></div>
+          <span class="evalnum" id="evalnum">0,00</span>
+        </div>
+        <div class="boardbox" id="tboardbox">
+          <div class="board" id="tboard" role="group" aria-label="Tablero de partida, blancas abajo"></div>
+          <svg class="arrows" id="tarrows" viewBox="0 0 800 800" aria-hidden="true">
+            <defs>
+              <marker id="tah-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#177245"></path></marker>
+              <marker id="tah-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b23a2e"></path></marker>
+              <marker id="tah-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6db3"></path></marker>
+            </defs>
+            <g id="tarrowg"></g>
+          </svg>
+        </div>
+        <p class="tmovelist" id="tmovelist"></p>
+      </div>
+
+      <div class="tpanel" id="tpanel">
+        <div class="analysisbar" id="analysisbar" hidden></div>
+        <div class="verdict" id="tverdict" aria-live="polite"></div>
+        <div class="cand" id="tcand" hidden></div>
+        <button class="bigbtn rivalbtn" id="whyNotBtn" type="button" disabled>¿Por qué no otra jugada? Increpar a las negras</button>
+        <div class="btnrow">
+          <button id="undoBtn" type="button">↩ Probar otra jugada</button>
+          <button id="restartBtn" type="button">↺ Reiniciar partida</button>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <button id="startEvansBtn" type="button">Empezar tras 3...Ac5</button>
+          <button id="startInitialBtn" type="button">Empezar desde el inicio</button>
+        </div>
+        <label class="hinttoggle">
+          <input type="checkbox" id="hintToggle" checked>
+          <span>Flecha con la jugada recomendada
+            <small>Verde: la del libro Evans si estás en el repertorio; si no, la mejor del motor del entrenador. Apágala para pensar solo.</small>
+          </span>
+        </label>
+        <div class="chat">
+          <h3>Conversación con el entrenador</h3>
+          <div id="tchat"></div>
+        </div>
+        <p class="pv">Motor del entrenador integrado en la página (búsqueda alfa-beta con quietud en capturas, profundidad 3): valora material, posición, movilidad, centro y seguridad del rey. No es Stockfish, pero ve clavadas, piezas colgadas y capturas envenenadas.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="promo" id="promo" hidden role="dialog" aria-label="Elige pieza de coronación">
+    <div class="promobox">
+      <h3>¿En qué coronas?</h3>
+      <div class="promorow">
+        <button type="button" data-promo="Q">♛<small>Dama</small></button>
+        <button type="button" data-promo="R">♜<small>Torre</small></button>
+        <button type="button" data-promo="B">♝<small>Alfil</small></button>
+        <button type="button" data-promo="N">♞<small>Caballo</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="repertorio" hidden>
+  <nav class="variants" id="variants" aria-label="Variantes del Evans"></nav>
+
+  <main>
+    <section class="boardcol" id="boardcol" aria-label="Tablero">
+      <div class="statusbar">
+        <span class="vtitle" id="vtitle"></span>
+        <span class="step" id="step"></span>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+      <div class="boardbox" id="boardbox">
+        <div class="board" id="board" role="group" aria-label="Tablero de ajedrez, blancas abajo"></div>
+        <svg class="arrows" id="arrows" viewBox="0 0 800 800" aria-hidden="true">
+          <defs>
+            <marker id="ah-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#177245"></path>
+            </marker>
+            <marker id="ah-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#b23a2e"></path>
+            </marker>
+          </defs>
+          <g id="arrowg"></g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel" id="panel" aria-label="Explicación">
+      <p class="rivalnote" id="rivalnote" hidden></p>
+      <h2 id="ptitle"></h2>
+      <p class="why" id="pwhy"></p>
+      <div class="contrast" id="pcontrast" hidden>
+        <span class="tag">Frente a lo que solías hacer</span>
+        <span id="pcontrast-text"></span>
+      </div>
+      <ul class="plan" id="plan" hidden></ul>
+      <aside class="endnote" id="endnote" hidden></aside>
+      <button class="playbtn" id="playbtn" type="button"></button>
+      <div class="controls">
+        <button id="prevbtn" type="button">← Paso anterior</button>
+        <button id="resetbtn" type="button">↺ Reiniciar línea</button>
+      </div>
+      <label class="trytoggle">
+        <input type="checkbox" id="trymode">
+        <span>Modo «inténtalo tú»
+          <small>Sin flecha: toca tu pieza y su casilla destino, y la app valida.</small>
+        </span>
+      </label>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+    </section>
+    <p class="movelist" id="movelist" aria-label="Jugadas"></p>
+  </main>
+
+  <div class="below">
+    <section class="card">
+      <h3>Por qué este cambio</h3>
+      <p>Tu Italiana contra ...Ac5 no te deja mal de la apertura: te desinflas después,
+      entre las jugadas 13 y 20, en una estructura lenta sin plan de iniciativa.
+      El Evans cambia la estructura desde la jugada 4: centro abierto, damas en el
+      tablero y un objetivo claro, f7 y el rey negro.</p>
+      <div class="stats">
+        <div class="stat"><span class="n">41,9&nbsp;%</span><span class="d">contra ...Ac5 en 277 rápidas</span></div>
+        <div class="stat"><span class="n">+0,22 → −0,47</span><span class="d">tu evaluación media de la jugada 12 a la 20 contra ...Ac5</span></div>
+        <div class="stat"><span class="n">0 veces</span><span class="d">has jugado el Evans en tus 8.597 partidas</span></div>
+      </div>
+      <p>Por eso las respuestas del rival en este tutorial son las más normales de la
+      teoría, no de tu historial: contra tu Evans aún no hay historial.
+      El experimento: jugarlo en <b>30 partidas rápidas</b> cada vez que te hagan ...Ac5
+      y comparar con tu 41,9&nbsp;% actual.</p>
+    </section>
+    <section class="card">
+      <h3>Tres reglas para jugarlo</h3>
+      <ol class="rules">
+        <li><b>No recuperes el peón a cualquier precio.</b> Lo que has comprado es centro,
+        tiempos e iniciativa; si persigues el material, lo pierdes.</li>
+        <li><b>Enroca pronto</b> y mete la torre en e1 o d1 según se abra el centro.</li>
+        <li><b>Nada de Axf7+ sin apoyo.</b> El sacrificio en f7 solo cuando la dama
+        en b3 lo protege; sin eso, es el error que ya te ha costado partidas.</li>
+      </ol>
+    </section>
+  </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Datos: líneas verificadas, notación española ---------- */
+function W(san,from,to,why,contrast){return{san:san,from:from,to:to,why:why,contrast:contrast||null};}
+function B(san,from,to,note){return{san:san,from:from,to:to,note:note};}
+
+var B4_WHY="Ofreces el peón de b para golpear el alfil de c5. Si lo captura, jugarás c3 y d4 ganando tiempos: el peón compra el centro y la iniciativa, no se regala.";
+var B4_CON="Tu jugada habitual era 4.h3 (41,1 % en 151 rápidas), o 4.d3 / 4.c3, y la partida se volvía lenta: justo el terreno donde te desinflas entre las jugadas 13 y 20. Incluso tu b4 tardío, en la jugada 11, dio 7,1 % en 14 partidas. b4 funciona ahora, con tiempos, no tarde.";
+var C3_WHY="Otra vez sobre el alfil: tiene que moverse por segunda vez y tú preparas d4. Cada retroceso suyo es una jugada tuya de desarrollo.";
+var C3_CON="No es el c3 lento de tu Pianissimo (c3, d3, Cbd2, Te1, Ae3: entre el 38 % y el 42 %). Aquí c3 llega ganando un tiempo.";
+var DB3_WHY="Doble ataque a f7 junto al alfil de c4, y presión sobre b7. Además preparas enrocar y recapturar en d4 ya sin la clavada.";
+var DB3_CON="Tu Axf7+ en la Italiana normal, sin apoyo, te ha costado partidas. Aquí es al revés: primero la dama protege f7. Si ahora 7...Cf6?, entonces sí: 8.Axf7+! y no pueden capturar.";
+var OO_WHY="Rey seguro y torre en f1 mirando al centro. Y al mover el rey desclavas el peón de c3: ya podrás recapturar en d4.";
+var CXD4_WHY="Recuperas el peón central con el centro ya abierto y ventaja de desarrollo. Fíjate en lo que no has hecho: ir a por el peón de b.";
+var CXD4_CON="Regla del Evans: no recuperar el peón a cualquier precio. Lo comprado es la iniciativa; si persigues el material, la pierdes.";
+var CC3_WHY="Desarrollo con presión: el caballo mira d5 y e4 y sostiene el centro. Tus piezas entran creando amenazas mientras las negras aún se están colocando.";
+var AG5_WHY="Clavas el caballo de f6 contra la dama y aumentas la presión sobre e5 y f7. Desarrollo con amenazas, no desarrollo por desarrollar.";
+var AG5_CON="Nada de Ae3 y Te1 esperando a ver qué pasa: cada pieza nueva crea un problema al rival.";
+var OO2_WHY="Rey seguro y a seguir presionando el centro. Con el rey en g1, tus torres entran por d1 o e1 según se abra la posición.";
+
+var VARIANTS=[
+{
+  name:"Principal", title:"Línea principal · 7...De7",
+  plan:[
+    "Presiona f7 y el centro (d6) con Cc3, Ag5 y Tad1 ya colocados: cada jugada tuya debe crear una amenaza.",
+    "Si las negras se quedan sólidas y devuelven el peón, acepta el centro y sigue desarrollando. No fuerces sacrificios en f7 sin la dama apoyando.",
+    "El objetivo de fondo: que el medio juego se juegue con damas y con tu iniciativa, no en un final largo igualado, que es tu otra fuga."
+  ],
+  endnote:{
+    title:"¿Y por qué no se come un peón central?",
+    intro:"Tienes buen ojo: e4 lo atacan De7 y Cf6 y solo lo defiende Cc3; d4 lo atacan Cc6 y Ab6 y lo defiende Cf3 (y tras Tad1 también la torre). Pero las capturas salen mal:",
+    items:[
+      "<b>11...Cxe4? 12.Axe7</b> y ganas la dama por el alfil: el caballo de f6 estaba clavado por Ag5 contra la dama de e7, y al moverse abre la diagonal. Tampoco vale <b>11...Dxe4</b>, porque la dama deja de defender f7 y viene Axf7+ con ataque.",
+      "<b>11...Cxd4 12.Cxd4 Axd4 13.Cd5</b>: las negras ganan el peón, pero tu caballo ataca la dama y f6/c7, el Cf6 sigue clavado por Ag5 y tu iniciativa vale más que el peón (motor: ventaja clara blanca, en torno a +1,3). <b>11...Axd4</b> es aún peor por el mismo Cd5."
+    ],
+    outro:"Por eso las negras enrocan: ponen el rey a salvo, la torre de f8 defiende f7 y no abren líneas con el rey en el centro. Aun así quedas algo mejor, y la mejor defensa negra a continuación es <b>12...Ca5</b> atacando tu alfil de c4 y la dama de b3; tu respuesta es <b>Dc2</b> y seguir presionando el centro."
+  },
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Axb4","c5","b4","Acepta el peón y te reta a demostrar la compensación. Es la respuesta más normal."),
+    W("c3","c2","c3",C3_WHY,C3_CON),
+    B("Aa5","b4","a5","La principal: mantiene la clavada sobre tu peón de c3 contra el rey. Por eso no podrás recapturar en d4 de inmediato."),
+    W("d4","d2","d4","Abres el centro mientras el alfil negro está lejos, en a5. Ojo al detalle: si captura en d4, tu peón de c3 está clavado por ese alfil y aún no puede recapturar; por eso antes van Db3 y O-O.",
+      "En tu Pianissimo, d4 llegaba tarde o nunca, con el centro cerrado y las damas camino del cambio. Aquí se abre en la jugada 6, con damas en el tablero: el terreno donde mejor puntúas."),
+    B("exd4","e5","d4","Toma el segundo peón y abre el centro, confiando en la clavada del alfil de a5 sobre c3."),
+    W("Db3","d1","b3",DB3_WHY,DB3_CON),
+    B("De7","d8","e7","La defensa seria: protege f7. Desarrollar con 7...Cf6? caería en la trampa, que tienes en otra variante."),
+    W("O-O","e1","g1",OO_WHY),
+    B("d6","d7","d6","Sostiene el centro y prepara el desarrollo. Sigue con un peón de más, pero retrasado y con el rey en el centro."),
+    W("cxd4","c3","d4",CXD4_WHY,CXD4_CON),
+    B("Ab6","a5","b6","Retira el alfil de la clavada y lo apunta hacia f2 desde lejos."),
+    W("Cc3","b1","c3",CC3_WHY),
+    B("Cf6","g8","f6","Desarrolla por fin el caballo, pero queda clavado en cuanto juegues Ag5."),
+    W("Ag5","c1","g5",AG5_WHY,AG5_CON),
+    B("O-O","e8","g8","Por fin enroca, y no se come e4 ni d4 aunque los ataca dos veces: Cxe4 destapa la clavada de Ag5 y pierde la dama, y capturar en d4 permite Cd5 con iniciativa que vale más que el peón. Al terminar la línea tienes el desglose completo."),
+    W("Tad1","a1","d1","La última torre entra por la columna que se ha abierto, presionando d6. Centro, desarrollo y presión sobre f7: eso es exactamente lo que compró el peón de b.")
+  ]
+},
+{
+  name:"Trampa 7...Cf6", title:"La trampa · 7...Cf6?",
+  plan:[
+    "Rey negro sin enroque en f8 y tu alfil clavado en f7, protegido por la dama: sigue con cxd4, Cc3 y Ag5, desarrollo rápido contra un rey en el centro.",
+    "No hace falta forzar un mate: la ventaja es posicional y duradera. Evita cambiar damas y regalarle un final tranquilo, y no entregues el alfil de f7 en g8: ahí la torre lo captura y pierdes la pieza."
+  ],
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Axb4","c5","b4","Acepta el peón, la respuesta más normal."),
+    W("c3","c2","c3",C3_WHY,C3_CON),
+    B("Aa5","b4","a5","Mantiene la clavada sobre c3, la jugada principal."),
+    W("d4","d2","d4","Abres el centro con el alfil negro lejos. Si captura, c3 está clavado y no recaptura aún: antes Db3 y O-O."),
+    B("exd4","e5","d4","Toma el segundo peón confiando en la clavada de a5."),
+    W("Db3","d1","b3",DB3_WHY,DB3_CON),
+    B("Cf6","g8","f6","Desarrollo natural… y un error: f7 queda defendido solo por el rey, y tu dama ya lo está mirando."),
+    W("Axf7+","c4","f7","Ahora sí es bueno: la dama de b3 protege f7, así que el rey no puede capturar el alfil. El sacrificio funciona porque tiene apoyo.",
+      "Esta es la diferencia con tus Axf7+ sin apoyo de la Italiana normal. El orden importa: primero Db3, después el sacrificio."),
+    B("Rf8","e8","f8","No puede capturar en f7 porque tu dama lo protege. El rey se mueve y pierde el enroque para siempre."),
+    W("O-O","e1","g1","Rey seguro y el alfil se queda en f7, intocable porque Db3 lo protege. Al enrocar desclavas el peón de c3: lo siguiente es cxd4, Cc3 y Ag5 contra un rey sin enroque en f8.",
+      "Ojo con la tentación de entregar el alfil en g8: la casilla está vacía desde que el caballo salió a f6, la torre lo captura y pierdes la pieza. El alfil vale más vivo en f7.")
+  ]
+},
+{
+  name:"Defensa 6...d6", title:"Defensa · 6...d6 sostiene e5",
+  plan:[
+    "Presiona el peón débil de d6 y la casilla f7 con Ag5, Tad1 y el caballo camino de c4.",
+    "Las negras han devuelto el peón a cambio de solidez: tu ventaja es de desarrollo y espacio. Sigue mejorando piezas y rompe con e5 o d5 cuando esté apoyado."
+  ],
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Axb4","c5","b4","Acepta el peón, la respuesta más normal."),
+    W("c3","c2","c3",C3_WHY,C3_CON),
+    B("Aa5","b4","a5","Mantiene la clavada sobre c3, la jugada principal."),
+    W("d4","d2","d4","Abres el centro mientras el alfil está en a5. Si no captura y sostiene e5, romperás igualmente."),
+    B("d6","d7","d6","Sostiene e5 y está dispuesto a devolver el peón con tal de no abrir el centro de golpe. Es la defensa prudente."),
+    W("Db3","d1","b3","Igual que en la principal: f7 y b7 bajo presión. Aunque sostenga e5, tú rompes el centro en la siguiente."),
+    B("Dd7","d8","d7","Defiende f7 y b7 a la vez: la forma seria de aguantar la presión de tu dama."),
+    W("dxe5","d4","e5","Abres líneas contra un rey que aún está en el centro. Cada cambio deja a las negras con peones débiles y piezas por desarrollar."),
+    B("Ab6","a5","b6","Aparta el alfil de la diagonal y de la clavada sobre c3."),
+    W("exd6","e5","d6","Sigues abriendo. El peón de b ya está más que pagado en tiempos y en debilidades negras."),
+    B("cxd6","c7","d6","Recaptura y se queda con el peón de d6 débil y la columna c abierta para tus torres."),
+    W("O-O","e1","g1",OO2_WHY),
+    B("Cf6","g8","f6","Desarrolla el caballo, que quedará clavado con Ag5."),
+    W("Ag5","c1","g5",AG5_WHY,AG5_CON),
+    B("O-O","e8","g8","Enroca por fin, con el peón de d6 débil y menos espacio que tú."),
+    W("Cbd2","b1","d2","El caballo va a c4 o a f1-g3 según convenga, apoyando e4 y mirando d6. Desarrollo completo con el centro abierto: justo lo contrario de tu Pianissimo.")
+  ]
+},
+{
+  name:"Alfil a e7", title:"Alfil a e7 · 5...Ae7",
+  plan:[
+    "Centro grande y caballo negro fuera de juego en a5: sigue con Cc3, O-O y presión sobre c6 y f7.",
+    "Si las negras devuelven el peón para desatascarse, acepta el centro y desarrolla: no persigas material perdiendo tiempos."
+  ],
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Axb4","c5","b4","Acepta el peón, la respuesta más normal."),
+    W("c3","c2","c3",C3_WHY,C3_CON),
+    B("Ae7","b4","e7","Repliega el alfil a una casilla segura, cediendo el centro. Ya no clava nada: tu d4 llega sin problemas."),
+    W("d4","d2","d4","Centro grande: el alfil se ha ido a e7 y no hay clavada. Si captura en d4, recapturas con c3 y te quedan peones en d4 y e4 mandando en el centro."),
+    B("Ca5","c6","a5","Ataca tu alfil de c4 para ganar un tiempo, pero el caballo se va al rincón, lejos de la lucha."),
+    W("Ae2","c4","e2","Retiras el alfil sin perder el centro y preparas enrocar. El caballo de a5 tendrá que gastar más tiempos en volver."),
+    B("d6","d7","d6","Sostiene e5 un momento, pero el centro se va a abrir igual."),
+    W("dxe5","d4","e5","Abres el centro contra un rey aún sin enrocar y con un caballo fuera de juego en a5."),
+    B("dxe5","d6","e5","Recaptura con el peón y abre la columna d para tus torres."),
+    W("Da4+","d1","a4","Jaque que gana un tiempo y ataca al caballo de a5: las negras tienen que tapar y debilitarse."),
+    B("c6","c7","c6","Tapa el jaque debilitando b6 y d6. El caballo de a5 sigue fuera de la partida."),
+    W("Cxe5","f3","e5","Recuperas el peón con el caballo en el centro, atacando c6 y f7. Compensación de sobra por el peón de b.")
+  ]
+},
+{
+  name:"Alfil vuelve a c5", title:"Alfil vuelve a c5 · 5...Ac5",
+  plan:[
+    "Presión sobre f7 y b7 con Db3, centro abierto y desarrollo completo: sigue con Cc3, Ag5 y Tad1.",
+    "La dama negra en d6 está expuesta: si puedes ganar un tiempo sobre ella con Cc3 o Ag5, hazlo y sigue desarrollando con amenazas."
+  ],
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Axb4","c5","b4","Acepta el peón, la respuesta más normal."),
+    W("c3","c2","c3",C3_WHY,C3_CON),
+    B("Ac5","b4","c5","Vuelve a c5, como si nada hubiera pasado. Tu d4 le ganará otro tiempo enseguida."),
+    W("d4","d2","d4","Otra vez ganando tiempo sobre el alfil, que tiene que retroceder a b6. Es la idea del Evans en estado puro: c3 y d4 con tiempos."),
+    B("Ab6","c5","b6","Retrocede a b6. El alfil ha hecho tres movimientos; tú has montado el centro."),
+    W("Cxe5","f3","e5","Capturas el peón central con tempo: si el caballo recaptura, tu peón de d4 recaptura y el centro es tuyo."),
+    B("Cxe5","c6","e5","Recaptura en el centro, pero tu peón recapturará ganando espacio."),
+    W("dxe5","d4","e5","Peón en e5 que gana espacio y abre la diagonal del alfil de c4 hacia f7."),
+    B("De7","d8","e7","Defiende f7 y ataca tu peón de e5. La presión sobre f7 sigue ahí."),
+    W("O-O","e1","g1",OO2_WHY),
+    B("d6","d7","d6","Ataca tu peón de e5 para liberarse. Tú lo cambias abriendo más líneas."),
+    W("exd6","e5","d6","Abres la columna e y dejas a la dama negra expuesta en el centro."),
+    B("Dxd6","e7","d6","Recaptura con la dama, que queda en d6 mirando tus piezas desarrolladas."),
+    W("Db3","d1","b3","Presión sobre f7 y b7 con el centro abierto y el desarrollo completo. El peón de b compró exactamente esto.")
+  ]
+},
+{
+  name:"Rehusado 4...Ab6", title:"Evans rehusado · 4...Ab6",
+  plan:[
+    "Estructura conocida pero mejor: espacio en el flanco de dama, a5 en la recámara y el alfil negro apartado en a7.",
+    "Plan claro: Cg3 y d4 en cuanto puedas apoyarlo. Si el centro se abre con damas en el tablero, estás en tu terreno bueno."
+  ],
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Ab6","c5","b6","Rehúsa el gambito: no quiere la lucha aguda y aparta el alfil. No hay sacrificio, pero te quedas con espacio gratis."),
+    W("a4","a2","a4","Espacio y amenaza a5 contra el alfil de b6. Si rehúsa el peón, el flanco de dama es tuyo.",
+      "Sin sacrificio esto se parece a tu estructura conocida, pero con a4-a5 ganado y el alfil ya fuera de c5. No es el Pianissimo de siempre."),
+    B("a6","a7","a6","Frena tu a5 y le da una casilla de escape al alfil."),
+    W("c3","c2","c3","Preparas d4 o d3 según convenga, con el centro apoyado y el espacio del flanco de dama ya ganado."),
+    B("Cf6","g8","f6","Desarrollo normal de Italiana, atacando e4."),
+    W("d3","d2","d3","Aquí sí d3, pero con a4 en el bolsillo y el alfil negro apartado: la posición es tu estructura conocida en versión mejorada."),
+    B("d6","d7","d6","Sostiene e5 y prepara enrocar."),
+    W("O-O","e1","g1",OO2_WHY),
+    B("O-O","e8","g8","Enroca. Posición tranquila, pero con tu espacio en el flanco de dama."),
+    W("Cbd2","b1","d2","El caballo va camino de f1 y g3, tu ruta conocida, pero esta vez con más espacio y un plan de ruptura claro."),
+    B("Te8","f8","e8","Juego sólido de Italiana: torre a e8 presionando e4."),
+    W("Te1","f1","e1","Torre al centro apoyando e4 y preparando d4 cuando esté apoyado."),
+    B("Aa7","b6","a7","El alfil se esconde en a7, lejos de tus peones. Ha gastado tres movimientos para acabar en el rincón."),
+    W("Cf1","d2","f1","Plan claro a partir de aquí: Cg3, y d4 en cuanto puedas apoyarlo. Estructura conocida, posición mejor que tu Italiana habitual.")
+  ]
+},
+{
+  name:"Captura 4...Cxb4", title:"Captura con caballo · 4...Cxb4",
+  plan:[
+    "Centro de peones d4/e4 y desarrollo por delante: conecta torres con Tad1 o Tae1 y presiona el centro y f7.",
+    "El alfil de b6 queda mirando a la nada y las negras van retrasadas: no cambies damas ni les regales un final tranquilo."
+  ],
+  moves:[
+    W("b4","b2","b4",B4_WHY,B4_CON),
+    B("Cxb4","c6","b4","Captura con el caballo en vez de con el alfil. Menos normal, pero te la pueden hacer, y tiene castigo claro."),
+    W("c3","c2","c3","Golpeas el caballo y preparas d4. El caballo tendrá que volver a c6 perdiendo tiempos: dos movimientos para capturar un peón."),
+    B("Cc6","b4","c6","El caballo vuelve a c6. Ha ido y venido; tú has jugado c3 y vas a jugar d4."),
+    W("d4","d2","d4","Centro abierto mientras el caballo negro ha perdido los tiempos. Si captura, enrocas y recapturas con c3."),
+    B("exd4","e5","d4","Toma el peón central y abre líneas, pero va retrasado en desarrollo."),
+    W("O-O","e1","g1","Enrocas antes de recapturar: rey seguro y torre en f1. La recaptura cxd4 viene enseguida, sin prisa y sin clavadas."),
+    B("d6","d7","d6","Sostiene el centro e intenta desarrollar, con un peón de más y dos tiempos de menos."),
+    W("cxd4","c3","d4","Centro de peones en d4 y e4 con desarrollo por delante: los tiempos que perdió el caballo son tu compensación."),
+    B("Ab6","c5","b6","Aparta el alfil de la diagonal, donde tu centro lo estaba mirando."),
+    W("Cc3","b1","c3",CC3_WHY),
+    B("Cf6","g8","f6","Desarrolla el caballo, que quedará clavado con Ag5."),
+    W("Ag5","c1","g5",AG5_WHY,AG5_CON),
+    B("O-O","e8","g8","Enroca por fin. Tú mandas en el centro y en el desarrollo."),
+    W("Dd2","d1","d2","Conectas las torres y preparas Tad1 o Tae1. Presión central constante; el alfil de b6 queda mirando a la nada.")
+  ]
+}
+];
+
+/* ---------- Tablero ---------- */
+var GLYPH={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
+var PNAME={K:"rey",Q:"dama",R:"torre",B:"alfil",N:"caballo",P:"peón"};
+/* Posición tras 1.e4 e5 2.Cf3 Cc6 3.Ac4 Ac5 */
+var BASE={
+  a1:"wR",b1:"wN",c1:"wB",d1:"wQ",e1:"wK",f1:"wR",g1:"",h1:"wR",
+  a2:"wP",b2:"wP",c2:"wP",d2:"wP",e2:"",f2:"wP",g2:"wP",h2:"wP",
+  e4:"wP",f3:"wN",c4:"wB",
+  a8:"bR",b8:"",c8:"bB",d8:"bQ",e8:"bK",f8:"",g8:"bN",h8:"bR",
+  a7:"bP",b7:"bP",c7:"bP",d7:"bP",e7:"",f7:"bP",g7:"bP",h7:"bP",
+  e5:"bP",c6:"bN",c5:"bB"
+};
+var FILES="abcdefgh";
+function sqXY(sq){return {f:FILES.indexOf(sq[0]), r:8-parseInt(sq[1],10)};}
+function boardAt(variant,ply){
+  var b={},f,r,sq;
+  for(f=0;f<8;f++)for(r=1;r<=8;r++){sq=FILES[f]+r;b[sq]=BASE[sq]||"";}
+  for(var i=0;i<ply;i++){
+    var m=variant.moves[i];
+    b[m.to]=b[m.from]; b[m.from]="";
+    if(m.san==="O-O"){
+      if(m.from==="e1"){b.f1=b.h1;b.h1="";}
+      if(m.from==="e8"){b.f8=b.h8;b.h8="";}
+    }
+  }
+  return b;
+}
+function moveLabel(variant,i){
+  var n=4+Math.floor(i/2);
+  return (i%2===0? n+"." : n+"...")+variant.moves[i].san;
+}
+
+/* ---------- Estado ---------- */
+var vi=0, ply=0, phase="white", revealed=true, tryMode=false;
+var selected=null, lastBlack=null, timer=null, wrongCount=0;
+var $=function(id){return document.getElementById(id);};
+var audioCtx=null;
+function click(freq){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=freq||520; o.type="sine";
+    g.gain.setValueAtTime(.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.09);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+.1);
+  }catch(e){}
+}
+
+/* ---------- Render ---------- */
+function arrowPath(from,to,color){
+  var a=sqXY(from),b=sqXY(to);
+  var x1=a.f*100+50,y1=a.r*100+50,x2=b.f*100+50,y2=b.r*100+50;
+  var dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
+  var ux=dx/len,uy=dy/len;
+  var sx=x1+ux*26,sy=y1+uy*26,ex=x2-ux*30,ey=y2-uy*30;
+  var knight=(Math.abs(a.f-b.f)===1&&Math.abs(a.r-b.r)===2)||(Math.abs(a.f-b.f)===2&&Math.abs(a.r-b.r)===1);
+  var d;
+  if(knight){
+    var mx,my;
+    if(Math.abs(a.r-b.r)===2){mx=x1;my=y2;}else{mx=x2;my=y1;}
+    var ddx=x2-mx,ddy=y2-my,dl=Math.hypot(ddx,ddy)||1;
+    ex=x2-(ddx/dl)*30; ey=y2-(ddy/dl)*30;
+    d="M"+x1+","+y1+" L"+mx+","+my+" L"+ex+","+ey;
+  }else{
+    d="M"+sx+","+sy+" L"+ex+","+ey;
+  }
+  var stroke=color==="red"?"#b23a2e":"#177245";
+  var marker=color==="red"?"url(#ah-red)":"url(#ah-green)";
+  return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" marker-end="'+marker+'"/>';
+}
+
+function render(animate){
+  var v=VARIANTS[vi], b=boardAt(v,ply);
+  var board=$("board"); board.innerHTML="";
+  var next=(phase!=="done"&&ply<v.moves.length)?v.moves[ply]:null;
+  var last=ply>0?v.moves[ply-1]:null;
+  var showArrow=next&&((phase==="white"&&revealed)||phase==="blackPreview");
+  for(var r=0;r<8;r++)for(var f=0;f<8;f++){
+    var sq=FILES[f]+(8-r), pc=b[sq];
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="sq "+(((f+r)%2===0)?"light":"dark");
+    btn.dataset.sq=sq;
+    if(last&&!showArrow&&(sq===last.from||sq===last.to))btn.classList.add("last");
+    if(showArrow&&sq===next.from)btn.classList.add(phase==="blackPreview"?"rival-from":"from");
+    if(showArrow&&sq===next.to)btn.classList.add(phase==="blackPreview"?"rival-to":"to");
+    if(selected===sq)btn.classList.add("sel");
+    var label=sq+(pc?(", "+PNAME[pc[1]]+(pc[0]==="w"?" blanco":" negro")):", vacía");
+    btn.setAttribute("aria-label",label);
+    if(f===0){var cr=document.createElement("span");cr.className="coord rank";cr.textContent=8-r;btn.appendChild(cr);}
+    if(r===7){var cf=document.createElement("span");cf.className="coord file";cf.textContent=FILES[f];btn.appendChild(cf);}
+    if(pc){
+      var sp=document.createElement("span");
+      sp.className="piece "+pc[0]; sp.textContent=GLYPH[pc[1]];
+      sp.setAttribute("aria-hidden","true");
+      btn.appendChild(sp);
+    }
+    btn.addEventListener("click",onSquare);
+    board.appendChild(btn);
+  }
+  $("arrowg").innerHTML=showArrow?arrowPath(next.from,next.to,phase==="blackPreview"?"red":"green"):"";
+
+  if(animate&&last){
+    var cell=board.querySelector('[data-sq="'+last.to+'"] .piece');
+    if(cell){
+      var size=board.clientWidth/8, a=sqXY(last.from), c=sqXY(last.to);
+      cell.style.transition="none";
+      cell.style.transform="translate("+((a.f-c.f)*size)+"px,"+((a.r-c.r)*size)+"px)";
+      void cell.offsetWidth;
+      cell.style.transition="transform .38s ease";
+      cell.style.transform="translate(0,0)";
+    }
+  }
+
+  /* Cabecera y progreso */
+  $("vtitle").textContent=v.title;
+  var totalWhite=Math.ceil(v.moves.length/2);
+  var stepNow=phase==="done"?totalWhite:Math.min(totalWhite,Math.floor(ply/2)+1);
+  $("step").textContent="Paso "+stepNow+" de "+totalWhite;
+  $("bar").style.width=(phase==="done"?100:(ply/v.moves.length*100))+"%";
+
+  /* Lista de jugadas */
+  var html='<span>1.e4 e5 2.Cf3 Cc6 3.Ac4 Ac5</span> ';
+  for(var i=0;i<v.moves.length;i++){
+    var lab=moveLabel(v,i);
+    if(i<ply)html+='<span class="played">'+lab+'</span> ';
+    else if(i===ply&&phase!=="done"&&(revealed||phase==="blackPreview"))html+='<span class="next">'+lab+'</span> ';
+    else if(i===ply&&phase!=="done")html+='<span class="next">?</span> ';
+    else html+='<span>'+lab+'</span> ';
+  }
+  $("movelist").innerHTML=html;
+
+  /* Panel */
+  var rn=$("rivalnote");
+  if(lastBlack&&phase==="white"){rn.hidden=false;rn.innerHTML="<b>El rival jugó "+lastBlack.label+"</b> — "+lastBlack.note;}
+  else rn.hidden=true;
+
+  var title=$("ptitle"),why=$("pwhy"),con=$("pcontrast"),plan=$("plan"),endnote=$("endnote"),play=$("playbtn");
+  con.hidden=true; plan.hidden=true; endnote.hidden=true; endnote.innerHTML="";
+  if(phase==="done"){
+    title.innerHTML="Fin de la línea";
+    why.textContent="Has llegado a la posición objetivo. El plan de medio juego a partir de aquí:";
+    plan.innerHTML=v.plan.map(function(p){return "<li>"+p+"</li>";}).join("");
+    plan.hidden=false;
+    if(v.endnote){
+      endnote.innerHTML="<h3>"+v.endnote.title+"</h3><p>"+v.endnote.intro+"</p><ul>"+
+        v.endnote.items.map(function(p){return "<li>"+p+"</li>";}).join("")+
+        "</ul><p>"+v.endnote.outro+"</p>";
+      endnote.hidden=false;
+    }
+    play.textContent="↺ Repetir esta línea";
+    play.disabled=false;
+  }else if(phase==="blackPreview"){
+    title.innerHTML='El rival responde <span class="san rival">'+moveLabel(v,ply)+"</span>";
+    why.textContent=next.note;
+    play.textContent="El rival está moviendo…";
+    play.disabled=true;
+  }else if(!revealed){
+    title.textContent="Tu turno: ¿cuál es la jugada?";
+    why.textContent="Toca la pieza que moverías y después su casilla destino. Piensa en la idea del Evans: golpear piezas negras ganando tiempos y abrir el centro.";
+    play.textContent="Ver la jugada y el motivo";
+    play.disabled=false;
+  }else{
+    title.innerHTML='Tu jugada: <span class="san">'+moveLabel(v,ply)+"</span>";
+    why.textContent=next.why;
+    if(next.contrast){con.hidden=false;$("pcontrast-text").textContent=next.contrast;}
+    play.textContent="Jugar "+moveLabel(v,ply);
+    play.disabled=false;
+  }
+  $("prevbtn").disabled=(ply===0&&phase==="white");
+  document.querySelectorAll("#variants button").forEach(function(btn,i){
+    btn.setAttribute("aria-pressed",i===vi?"true":"false");
+  });
+}
+
+function setFeedback(msg,kind){
+  var f=$("feedback"); f.textContent=msg||""; f.className="feedback"+(kind?" "+kind:"");
+}
+
+/* ---------- Flujo ---------- */
+function clearTimer(){if(timer){clearTimeout(timer);timer=null;}}
+function scrollPanel(){
+  if(window.innerWidth>=900)return;
+  var p=$("panel"),bc=$("boardcol");
+  var y=p.getBoundingClientRect().top+window.scrollY-bc.offsetHeight-2;
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:Math.max(0,y),behavior:reduce?"auto":"smooth"});
+}
+function startVariant(i){
+  clearTimer(); vi=i; ply=0; phase="white"; lastBlack=null;
+  selected=null; wrongCount=0; revealed=!tryMode;
+  setFeedback("");
+  render(false);
+}
+function playWhite(){
+  var v=VARIANTS[vi];
+  if(phase!=="white"||ply>=v.moves.length)return;
+  ply++; selected=null; wrongCount=0; click(560);
+  if(ply>=v.moves.length){
+    phase="done"; lastBlack=null; render(true); scrollPanel();
+    setFeedback("Línea completada. Repítela o cambia de variante arriba.","good");
+    return;
+  }
+  phase="blackPreview"; render(true);
+  timer=setTimeout(function(){
+    timer=null;
+    var bm=v.moves[ply];
+    lastBlack={label:moveLabel(v,ply),note:bm.note};
+    ply++; phase="white"; revealed=!tryMode; click(380);
+    if(ply>=v.moves.length){phase="done";}
+    render(true); scrollPanel();
+  },1500);
+}
+function goPrev(){
+  clearTimer();
+  var v=VARIANTS[vi];
+  if(phase==="done"){ply=v.moves.length-1;}
+  else if(phase==="blackPreview"){ply=Math.max(0,ply-1);}
+  else if(ply>=2){ply-=2;}
+  else return;
+  phase="white"; lastBlack=null; selected=null; wrongCount=0; revealed=!tryMode;
+  setFeedback("");
+  render(false);
+}
+
+/* ---------- Modo inténtalo tú ---------- */
+function habitualFeedback(from,to){
+  var v=VARIANTS[vi], exp=v.moves[ply];
+  if(ply===0){
+    if(from==="h2"&&to==="h3")return "4.h3 es justo tu jugada habitual: 41,1 % en 151 rápidas y partida lenta. Busca golpear el alfil de c5.";
+    if(from==="d2"&&to==="d3")return "4.d3 lleva a tu Pianissimo lento (45,2 % y a desinflarte en el medio juego). Aquí se golpea primero el alfil.";
+    if(from==="c2"&&to==="c3")return "4.c3 sin golpear antes el alfil es tu plan de siempre (41,8 %). El orden del Evans es otro: primero el golpe, después c3 ganando tiempo.";
+    if(from==="c4"&&to==="f7")return "Axf7+ sin apoyo es el sacrificio que ya te ha costado partidas en la Italiana. Aquí f7 se ataca con la dama protegiendo, y eso llega después.";
+  }
+  if(exp.san==="Db3"&&from==="c4"&&to==="f7")
+    return "Todavía no: Axf7+ sin apoyo es el error de tu Italiana normal. Primero hay que proteger f7 con la dama.";
+  if(exp.san==="cxd4"&&to==="b4")
+    return "No persigas el peón de b: lo comprado es el centro y la iniciativa. Recupera en el centro.";
+  return "Esa no es la del repertorio. Piensa en golpear piezas negras ganando tiempos y en abrir el centro.";
+}
+function onSquare(ev){
+  if(!tryMode||phase!=="white"||revealed)return;
+  var sq=ev.currentTarget.dataset.sq;
+  var v=VARIANTS[vi], b=boardAt(v,ply), pc=b[sq];
+  if(!selected){
+    if(pc&&pc[0]==="w"){selected=sq;setFeedback("");render(false);}
+    return;
+  }
+  if(sq===selected){selected=null;render(false);return;}
+  if(pc&&pc[0]==="w"){selected=sq;render(false);return;}
+  var exp=v.moves[ply];
+  if(selected===exp.from&&sq===exp.to){
+    setFeedback("Exacto: "+moveLabel(v,ply)+". "+exp.why,"good");
+    revealed=true; selected=null; render(false);
+    setTimeout(playWhite,900);
+  }else{
+    wrongCount++;
+    var msg=habitualFeedback(selected,sq);
+    if(wrongCount>=2)msg+=" Si quieres, pulsa «Ver la jugada y el motivo».";
+    setFeedback(msg,"bad");
+    selected=null; render(false);
+    var box=$("boardbox"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+  }
+}
+
+/* ---------- Controles ---------- */
+var nav=$("variants");
+VARIANTS.forEach(function(v,i){
+  var btn=document.createElement("button");
+  btn.type="button"; btn.textContent=v.name;
+  btn.setAttribute("aria-pressed",i===0?"true":"false");
+  btn.addEventListener("click",function(){startVariant(i);});
+  nav.appendChild(btn);
+});
+$("playbtn").addEventListener("click",function(){
+  if(phase==="done"){startVariant(vi);return;}
+  if(phase==="white"&&!revealed){revealed=true;selected=null;setFeedback("");render(false);return;}
+  playWhite();
+});
+$("prevbtn").addEventListener("click",goPrev);
+$("resetbtn").addEventListener("click",function(){startVariant(vi);});
+$("trymode").addEventListener("change",function(ev){
+  tryMode=ev.target.checked;
+  document.body.classList.toggle("try",tryMode);
+  if(phase==="white"){revealed=!tryMode;selected=null;wrongCount=0;setFeedback("");}
+  render(false);
+});
+
+render(false);
+</script>
+<script>
+"use strict";
+/*ENGINE-START*/
+/* ===== Motor de ajedrez del entrenador (integrado, sin APIs) =====
+   Tablero: array 64, índice 0=a8 ... 63=h1. Pieza: "wP","bN",... o null. */
+var E_FILES="abcdefgh";
+var E_VAL={P:100,N:320,B:330,R:500,Q:900,K:20000};
+var E_SAN={P:"",N:"C",B:"A",R:"T",Q:"D",K:"R"};
+var E_NAME={P:"peón",N:"caballo",B:"alfil",R:"torre",Q:"dama",K:"rey"};
+function eFile(i){return i%8;} function eRank(i){return 7-Math.floor(i/8);} /*0=rango1*/
+function eIdx(f,r){return (7-r)*8+f;}
+function eSqName(i){return E_FILES[eFile(i)]+(eRank(i)+1);}
+function eSqIdx(s){return eIdx(E_FILES.indexOf(s[0]),parseInt(s[1],10)-1);}
+function eOpp(c){return c==="w"?"b":"w";}
+function eClone(st){return{b:st.b.slice(),turn:st.turn,cast:{wK:st.cast.wK,wQ:st.cast.wQ,bK:st.cast.bK,bQ:st.cast.bQ},ep:st.ep,half:st.half,full:st.full};}
+function eInitial(){
+  var b=new Array(64).fill(null),back=["R","N","B","Q","K","B","N","R"],f;
+  for(f=0;f<8;f++){b[eIdx(f,7)]="b"+back[f];b[eIdx(f,6)]="bP";b[eIdx(f,1)]="wP";b[eIdx(f,0)]="w"+back[f];}
+  return{b:b,turn:"w",cast:{wK:true,wQ:true,bK:true,bQ:true},ep:-1,half:0,full:1};
+}
+function eKey(st){
+  var s="",i;for(i=0;i<64;i++)s+=st.b[i]||"--";
+  return s+st.turn+(st.cast.wK?"K":"")+(st.cast.wQ?"Q":"")+(st.cast.bK?"k":"")+(st.cast.bQ?"q":"")+st.ep;
+}
+var E_KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+var E_KG=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+var E_DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]],E_ORTH=[[1,0],[-1,0],[0,1],[0,-1]];
+function eAttacked(st,sq,by){
+  var f=eFile(sq),r=eRank(sq),i,df,dr,nf,nr,pc;
+  /* peones: un peón blanco ataca desde rango-1, negro desde rango+1 */
+  var pr=by==="w"?r-1:r+1;
+  for(i=-1;i<=1;i+=2){nf=f+i;if(nf>=0&&nf<8&&pr>=0&&pr<8&&st.b[eIdx(nf,pr)]===by+"P")return true;}
+  for(i=0;i<8;i++){nf=f+E_KN[i][0];nr=r+E_KN[i][1];if(nf>=0&&nf<8&&nr>=0&&nr<8&&st.b[eIdx(nf,nr)]===by+"N")return true;}
+  for(i=0;i<8;i++){nf=f+E_KG[i][0];nr=r+E_KG[i][1];if(nf>=0&&nf<8&&nr>=0&&nr<8&&st.b[eIdx(nf,nr)]===by+"K")return true;}
+  var dirs=[E_DIAG,"BQ",E_ORTH,"RQ"],d;
+  for(d=0;d<4;d+=2){
+    for(i=0;i<4;i++){df=dirs[d][i][0];dr=dirs[d][i][1];nf=f;nr=r;
+      while(true){nf+=df;nr+=dr;if(nf<0||nf>7||nr<0||nr>7)break;pc=st.b[eIdx(nf,nr)];
+        if(pc){if(pc[0]===by&&dirs[d+1].indexOf(pc[1])>=0)return true;break;}}}
+  }
+  return false;
+}
+function eKingSq(st,c){for(var i=0;i<64;i++)if(st.b[i]===c+"K")return i;return -1;}
+function eInCheck(st,c){return eAttacked(st,eKingSq(st,c),eOpp(c));}
+function ePseudo(st){
+  var moves=[],c=st.turn,i,pc,f,r,nf,nr,to,tpc;
+  function add(from,to,extra){var m={from:from,to:to,promo:null,capture:st.b[to]||null,ep:false,castle:null,double:false};if(extra)for(var k in extra)m[k]=extra[k];moves.push(m);}
+  for(i=0;i<64;i++){pc=st.b[i];if(!pc||pc[0]!==c)continue;f=eFile(i);r=eRank(i);
+    if(pc[1]==="P"){
+      var dir=c==="w"?1:-1,startR=c==="w"?1:6,promoR=c==="w"?7:0;
+      nr=r+dir;
+      if(nr>=0&&nr<8&&!st.b[eIdx(f,nr)]){
+        to=eIdx(f,nr);
+        if(nr===promoR){["Q","R","B","N"].forEach(function(p){add(i,to,{promo:p});});}
+        else{add(i,to);if(r===startR&&!st.b[eIdx(f,r+2*dir)])add(i,eIdx(f,r+2*dir),{double:true});}
+      }
+      [-1,1].forEach(function(df){nf=f+df;nr=r+dir;if(nf<0||nf>7||nr<0||nr>7)return;to=eIdx(nf,nr);tpc=st.b[to];
+        if(tpc&&tpc[0]!==c){if(nr===promoR){["Q","R","B","N"].forEach(function(p){add(i,to,{promo:p});});}else add(i,to);}
+        else if(to===st.ep)add(i,to,{ep:true,capture:eOpp(c)+"P"});
+      });
+    }else if(pc[1]==="N"||pc[1]==="K"){
+      var offs=pc[1]==="N"?E_KN:E_KG;
+      for(var j=0;j<8;j++){nf=f+offs[j][0];nr=r+offs[j][1];if(nf<0||nf>7||nr<0||nr>7)continue;to=eIdx(nf,nr);tpc=st.b[to];
+        if(!tpc||tpc[0]!==c)add(i,to);}
+      if(pc[1]==="K"){
+        var home=c==="w"?0:7;
+        if(i===eIdx(4,home)&&!eInCheck(st,c)){
+          if(st.cast[c+"K"]&&!st.b[eIdx(5,home)]&&!st.b[eIdx(6,home)]&&st.b[eIdx(7,home)]===c+"R"
+             &&!eAttacked(st,eIdx(5,home),eOpp(c))&&!eAttacked(st,eIdx(6,home),eOpp(c)))
+            add(i,eIdx(6,home),{castle:"K"});
+          if(st.cast[c+"Q"]&&!st.b[eIdx(3,home)]&&!st.b[eIdx(2,home)]&&!st.b[eIdx(1,home)]&&st.b[eIdx(0,home)]===c+"R"
+             &&!eAttacked(st,eIdx(3,home),eOpp(c))&&!eAttacked(st,eIdx(2,home),eOpp(c)))
+            add(i,eIdx(2,home),{castle:"Q"});
+        }
+      }
+    }else{
+      var dirs2=pc[1]==="B"?E_DIAG:pc[1]==="R"?E_ORTH:E_KG;
+      for(var d2=0;d2<dirs2.length;d2++){nf=f;nr=r;
+        while(true){nf+=dirs2[d2][0];nr+=dirs2[d2][1];if(nf<0||nf>7||nr<0||nr>7)break;to=eIdx(nf,nr);tpc=st.b[to];
+          if(!tpc)add(i,to);else{if(tpc[0]!==c)add(i,to);break;}}}
+    }
+  }
+  return moves;
+}
+function eApply(st,m){
+  var n=eClone(st),pc=n.b[m.from],c=pc[0];
+  n.half=(pc[1]==="P"||m.capture)?0:n.half+1;
+  n.ep=m.double?eIdx(eFile(m.from),(eRank(m.from)+eRank(m.to))/2):-1;
+  if(m.ep)n.b[eIdx(eFile(m.to),eRank(m.from))]=null;
+  n.b[m.to]=m.promo?c+m.promo:pc; n.b[m.from]=null;
+  if(m.castle){var home=c==="w"?0:7;
+    if(m.castle==="K"){n.b[eIdx(5,home)]=n.b[eIdx(7,home)];n.b[eIdx(7,home)]=null;}
+    else{n.b[eIdx(3,home)]=n.b[eIdx(0,home)];n.b[eIdx(0,home)]=null;}}
+  if(pc[1]==="K"){n.cast[c+"K"]=false;n.cast[c+"Q"]=false;}
+  [[0,0,"wQ"],[7,0,"wK"],[0,7,"bQ"],[7,7,"bK"]].forEach(function(x){
+    if(m.from===eIdx(x[0],x[1])||m.to===eIdx(x[0],x[1]))n.cast[x[2]]=false;});
+  if(c==="b")n.full++;
+  n.turn=eOpp(c);
+  return n;
+}
+function eLegal(st){
+  return ePseudo(st).filter(function(m){return !eInCheck(eApply(st,m),st.turn);});
+}
+function eSAN(st,m,legal){
+  legal=legal||eLegal(st);
+  var pc=st.b[m.from],s="";
+  if(m.castle)s=m.castle==="K"?"O-O":"O-O-O";
+  else if(pc[1]==="P"){
+    s=(m.capture?E_FILES[eFile(m.from)]+"x":"")+eSqName(m.to);
+    if(m.promo)s+="="+E_SAN[m.promo];
+  }else{
+    s=E_SAN[pc[1]];
+    var others=legal.filter(function(x){return x.to===m.to&&x.from!==m.from&&st.b[x.from]===pc;});
+    if(others.length){
+      var sameFile=others.some(function(x){return eFile(x.from)===eFile(m.from);});
+      s+=sameFile?(eRank(m.from)+1):E_FILES[eFile(m.from)];
+    }
+    s+=(m.capture?"x":"")+eSqName(m.to);
+  }
+  var n=eApply(st,m);
+  if(eInCheck(n,n.turn))s+=eLegal(n).length?"+" :"#";
+  return s;
+}
+/* Tablas posicionales (blancas, a8..h1) */
+var E_PST={
+P:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+N:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+B:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+R:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+Q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+K:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-50,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]};
+function eMobility(st,c){
+  var n=0,i,pc,f,r,j,nf,nr,t;
+  for(i=0;i<64;i++){pc=st.b[i];if(!pc||pc[0]!==c||pc[1]==="P"||pc[1]==="K")continue;f=eFile(i);r=eRank(i);
+    if(pc[1]==="N"){for(j=0;j<8;j++){nf=f+E_KN[j][0];nr=r+E_KN[j][1];if(nf<0||nf>7||nr<0||nr>7)continue;t=st.b[eIdx(nf,nr)];if(!t||t[0]!==c)n++;}}
+    else{var dirs=pc[1]==="B"?E_DIAG:pc[1]==="R"?E_ORTH:E_KG;
+      for(j=0;j<dirs.length;j++){nf=f;nr=r;while(true){nf+=dirs[j][0];nr+=dirs[j][1];if(nf<0||nf>7||nr<0||nr>7)break;t=st.b[eIdx(nf,nr)];if(!t)n++;else{if(t[0]!==c)n++;break;}}}}
+  }
+  return n;
+}
+function eEval(st){ /* centipeones, perspectiva blancas */
+  var s=0,i,pc;
+  for(i=0;i<64;i++){pc=st.b[i];if(!pc)continue;
+    var pst=pc[0]==="w"?E_PST[pc[1]][i]:E_PST[pc[1]][(7-Math.floor(i/8))*8+(i%8)];
+    var v=E_VAL[pc[1]]+pst;
+    s+=pc[0]==="w"?v:-v;
+  }
+  s+=(eMobility(st,"w")-eMobility(st,"b"))*3;
+  /* seguridad del rey: escudo de peones */
+  ["w","b"].forEach(function(c){
+    var k=eKingSq(st,c),kf=eFile(k),kr=eRank(k),dir=c==="w"?1:-1,shield=0,df;
+    for(df=-1;df<=1;df++){var nf=kf+df,nr=kr+dir;
+      if(nf>=0&&nf<8&&nr>=0&&nr<8&&st.b[eIdx(nf,nr)]===c+"P")shield++;}
+    var castled=(c==="w"&&kr===0&&(kf===6||kf===2))||(c==="b"&&kr===7&&(kf===6||kf===2));
+    var bonus=shield*12+(castled?25:0);
+    s+=c==="w"?bonus:-bonus;
+  });
+  return s;
+}
+function eOrder(st,moves){
+  moves.forEach(function(m){
+    m._o=m.capture?10*E_VAL[m.capture[1]]-E_VAL[st.b[m.from][1]]/10:0;
+    if(m.promo)m._o+=E_VAL[m.promo];
+  });
+  moves.sort(function(a,b){return b._o-a._o;});
+  return moves;
+}
+var E_MATE=100000;
+function eQSearch(st,alpha,beta,ply){
+  var stand=(st.turn==="w"?1:-1)*eEval(st);
+  if(ply>=8)return{score:stand,pv:[]};
+  var inChk=eInCheck(st,st.turn);
+  var best=stand,bestPv=[];
+  if(!inChk){
+    if(stand>=beta)return{score:stand,pv:[]};
+    if(stand>alpha)alpha=stand;
+  }
+  var moves=eOrder(st,ePseudo(st).filter(function(m){return (inChk||m.capture||m.promo)&&!eInCheck(eApply(st,m),st.turn);}));
+  if(inChk&&!moves.length)return{score:-E_MATE+ply,pv:[]};
+  for(var i=0;i<moves.length;i++){
+    var r=eQSearch(eApply(st,moves[i]),-beta,-alpha,ply+1);
+    var sc=-r.score;
+    if(sc>best){best=sc;bestPv=[moves[i]].concat(r.pv);}
+    if(sc>alpha)alpha=sc;
+    if(alpha>=beta)break;
+  }
+  return{score:best,pv:bestPv};
+}
+function eSearch(st,depth,alpha,beta,ply){
+  if(depth<=0)return eQSearch(st,alpha,beta,ply);
+  var moves=eOrder(st,eLegal(st));
+  if(!moves.length){
+    if(eInCheck(st,st.turn))return{score:-E_MATE+ply,pv:[]};
+    return{score:0,pv:[]};
+  }
+  if(st.half>=100)return{score:0,pv:[]};
+  var best=-Infinity,bestPv=[];
+  for(var i=0;i<moves.length;i++){
+    var r=eSearch(eApply(st,moves[i]),depth-1,-beta,-alpha,ply+1);
+    var sc=-r.score;
+    if(sc>best){best=sc;bestPv=[moves[i]].concat(r.pv);}
+    if(sc>alpha)alpha=sc;
+    if(alpha>=beta)break;
+  }
+  return{score:best,pv:bestPv};
+}
+function eAnalyze(st,depth,wantRanked){
+  depth=depth||3;
+  var legal=eLegal(st);
+  if(!legal.length)return{over:true,score:eInCheck(st,st.turn)?(st.turn==="w"?-E_MATE:E_MATE):0,best:null,pv:[],ranked:[]};
+  var r=eSearch(st,depth,-Infinity,Infinity,0);
+  var ranked=[];
+  if(wantRanked){
+    ranked=eOrder(st,legal.slice()).map(function(m){
+      var rr=eSearch(eApply(st,m),Math.max(1,depth-2),-Infinity,Infinity,1);
+      return{move:m,score:-rr.score,pv:[m].concat(rr.pv)};
+    });
+    ranked.sort(function(a,b){return b.score-a.score;});
+  }
+  return{over:false,score:st.turn==="w"?r.score:-r.score,sideScore:r.score,best:r.pv[0]||null,pv:r.pv,ranked:ranked};
+}
+function eMoveScore(st,m,depth){ /* score tras la jugada, perspectiva blancas, y PV de respuesta */
+  var after=eApply(st,m);
+  var legal=eLegal(after);
+  if(!legal.length)return{score:eInCheck(after,after.turn)?(after.turn==="w"?-E_MATE:E_MATE):0,pv:[],after:after,over:true};
+  var r=eSearch(after,(depth||3)-1,-Infinity,Infinity,1);
+  return{score:after.turn==="w"?r.score:-r.score,pv:r.pv,after:after,over:false};
+}
+function ePVSan(st,pv,max){
+  var out=[],cur=st;
+  for(var i=0;i<Math.min(pv.length,max||6);i++){
+    var n=cur.full,san=eSAN(cur,pv[i]);
+    out.push((cur.turn==="w"?n+".":(i===0?n+"...":""))+san);
+    cur=eApply(cur,pv[i]);
+  }
+  return out.join(" ");
+}
+function eFmt(cp){
+  if(Math.abs(cp)>=E_MATE-1000)return cp>0?"mate a tu favor":"mate en contra";
+  var v=(cp/100).toFixed(2).replace(".",",");
+  return (cp>0?"+":"")+v;
+}
+/*ENGINE-END*/
+
+/* ===== Interfaz del entrenador ===== */
+var T_DEPTH=3;
+function tEl(id){return document.getElementById(id);}
+function tEvansState(){
+  var st=eInitial(),seq=["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5"],i;
+  for(i=0;i<seq.length;i++){
+    var m=eLegal(st).filter(function(x){return eSqName(x.from)===seq[i].slice(0,2)&&eSqName(x.to)===seq[i].slice(2,4);})[0];
+    st=eApply(st,m);
+  }
+  return st;
+}
+/* Libro Evans construido desde las 7 variantes del repertorio */
+var T_BOOK={};
+(function buildBook(){
+  if(typeof VARIANTS==="undefined")return;
+  VARIANTS.forEach(function(v){
+    var st=tEvansState();
+    v.moves.forEach(function(mv){
+      var key=eKey(st);
+      var legal=eLegal(st);
+      var m=legal.filter(function(x){return eSqName(x.from)===mv.from&&eSqName(x.to)===mv.to&&(!x.promo||x.promo==="Q");})[0];
+      if(!m)return;
+      if(!T_BOOK[key])T_BOOK[key]=[];
+      var exists=T_BOOK[key].some(function(e){return e.from===m.from&&e.to===m.to;});
+      if(!exists)T_BOOK[key].push({from:m.from,to:m.to,san:mv.san,why:mv.why||mv.note||"",contrast:mv.contrast||null,color:st.turn});
+      st=eApply(st,m);
+    });
+  });
+})();
+function tBookMoves(st){return T_BOOK[eKey(st)]||[];}
+function tFindLegal(st,from,to,promo){
+  var ms=eLegal(st).filter(function(m){return m.from===from&&m.to===to;});
+  if(!ms.length)return null;
+  if(promo)return ms.filter(function(m){return m.promo===promo;})[0]||ms[0];
+  return ms.filter(function(m){return !m.promo||m.promo==="Q";})[0]||ms[0];
+}
+var T={
+  state:null,display:null,phase:"white",mode:"auto",hintOn:true,startMode:"evans",
+  sans:[],chat:[],selected:-1,legal:[],hint:null,analysis:null,evalCp:0,
+  lastMove:null,lastBlack:null,undoStack:[],busy:false,timer:null,
+  pendingPromo:null,analysisAlt:null,cache:{},overText:""
+};
+function tAnalyze(st,wantRanked){
+  var key=eKey(st)+(wantRanked?"R":"");
+  if(T.cache[key])return T.cache[key];
+  var a=eAnalyze(st,T_DEPTH,!!wantRanked);
+  if(Object.keys(T.cache).length>300)T.cache={};
+  T.cache[key]=a;return a;
+}
+function tRecommended(st,analysis){
+  var book=tBookMoves(st);
+  if(book.length){
+    var m=tFindLegal(st,book[0].from,book[0].to);
+    if(m)return{move:m,book:book[0]};
+  }
+  return{move:analysis?analysis.best:null,book:null};
+}
+/* --- Motivos posicionales/tácticos para comentar --- */
+function tPieceAttacks(st,from,sq){
+  var pc=st.b[from];if(!pc||from===sq)return false;
+  var df=eFile(sq)-eFile(from),dr=eRank(sq)-eRank(from),adf=Math.abs(df),adr=Math.abs(dr);
+  if(pc[1]==="P")return adr===1&&adf===1&&dr===(pc[0]==="w"?1:-1);
+  if(pc[1]==="N")return (adf===1&&adr===2)||(adf===2&&adr===1);
+  if(pc[1]==="K")return adf<=1&&adr<=1;
+  var diag=adf===adr,orth=df===0||dr===0;
+  if(pc[1]==="B"&&!diag)return false;
+  if(pc[1]==="R"&&!orth)return false;
+  if(pc[1]==="Q"&&!diag&&!orth)return false;
+  var sf=df===0?0:df/adf,sr=dr===0?0:dr/adr,f=eFile(from)+sf,r=eRank(from)+sr;
+  while(eIdx(f,r)!==sq){if(st.b[eIdx(f,r)])return false;f+=sf;r+=sr;}
+  return true;
+}
+function tAttackers(st,sq,by){
+  var out=[],i;
+  for(i=0;i<64;i++){var pc=st.b[i];if(pc&&pc[0]===by&&tPieceAttacks(st,i,sq))out.push({sq:i,piece:pc});}
+  return out;
+}
+function tPinInfo(st,from){
+  var pc=st.b[from];if(!pc||pc[1]==="K")return null;
+  var f=eFile(from),r=eRank(from),dirs=E_KG,i;
+  for(i=0;i<8;i++){
+    var df=dirs[i][0],dr=dirs[i][1],diag=df!==0&&dr!==0;
+    /* hacia un lado: primera pieza propia valiosa (dama/rey) */
+    var nf=f,nr=r,behind=null;
+    while(true){nf+=df;nr+=dr;if(nf<0||nf>7||nr<0||nr>7)break;var p=st.b[eIdx(nf,nr)];
+      if(p){if(p[0]===pc[0]&&(p[1]==="Q"||p[1]==="K"))behind={sq:eIdx(nf,nr),piece:p};break;}}
+    if(!behind)continue;
+    nf=f;nr=r;
+    while(true){nf-=df;nr-=dr;if(nf<0||nf>7||nr<0||nr>7)break;var q=st.b[eIdx(nf,nr)];
+      if(q){if(q[0]!==pc[0]&&((diag&&(q[1]==="B"||q[1]==="Q"))||(!diag&&(q[1]==="R"||q[1]==="Q"))))
+        return{behind:behind,attacker:{sq:eIdx(nf,nr),piece:q}};break;}}
+  }
+  return null;
+}
+function tMotifs(st,m,san){
+  var pc=st.b[m.from],c=pc[0],after=eApply(st,m),out=[];
+  var pin=tPinInfo(st,m.from);
+  if(pin){
+    var behindName=E_NAME[pin.behind.piece[1]];
+    out.push("Ojo: "+E_NAME[pc[1]]+" de "+eSqName(m.from)+" estaba <b>clavado</b> por "+E_SAN[pin.attacker.piece[1]]+eSqName(pin.attacker.sq)+" contra "+(c==="w"?"tu ":"su ")+behindName+" de "+eSqName(pin.behind.sq)+". Al moverlo se abre la línea y la "+behindName+" queda a tiro.");
+  }
+  if(m.castle)out.push("Enroca: rey a salvo y torre hacia el centro. En el Evans, enrocar pronto es una de las tres reglas.");
+  if(m.capture){
+    var capName=E_NAME[m.capture[1]],gain=E_VAL[m.capture[1]];
+    out.push("Captura "+(m.capture[1]==="P"?"un peón":"el "+capName)+" en "+eSqName(m.to)+".");
+    if(gain>=300&&E_VAL[pc[1]]<gain)out.push("Y lo hace con una pieza de menor valor: ganancia de material si no hay recaptura que lo compense.");
+  }
+  if(m.promo)out.push("Corona en "+E_NAME[m.promo]+": un peón que llega al final suele decidir la partida.");
+  if(san.indexOf("#")>=0)out.push("<b>¡Jaque mate!</b>");
+  else if(san.indexOf("+")>=0)out.push("Da jaque: obliga al rival a responder y gana un tiempo.");
+  /* presión en f7/f2 */
+  var target=c==="w"?"f7":"f2";
+  if(eAttacked(after,eSqIdx(target),c)&&!eAttacked(st,eSqIdx(target),c))
+    out.push("Aumenta la presión sobre <b>"+target+"</b>, el punto débil junto al rey "+(c==="w"?"negro":"blanco")+".");
+  /* centro y desarrollo */
+  var toName=eSqName(m.to);
+  if(pc[1]==="P"&&["d4","e4","d5","e5"].indexOf(toName)>=0)
+    out.push("Ocupa el centro con el peón en "+toName+": espacio y líneas abiertas para las piezas.");
+  if((pc[1]==="N"||pc[1]==="B")&&(eRank(m.from)===(c==="w"?0:7)))
+    out.push("Desarrolla el "+E_NAME[pc[1]]+" desde la fila inicial: pieza nueva en juego creando amenazas.");
+  if(pc[1]==="Q"&&st.full<=8&&!m.capture)
+    out.push("La dama sale pronto: si el rival la ataca con desarrollo, perderá tiempos.");
+  /* pieza movida colgada */
+  var moved=after.b[m.to];
+  if(moved&&moved[1]!=="K"&&moved[1]!=="P"){
+    var atks=tAttackers(after,m.to,eOpp(c)),defs=tAttackers(after,m.to,c);
+    if(atks.length&&(!defs.length||atks.some(function(a){return E_VAL[a.piece[1]]<E_VAL[moved[1]];}))){
+      var cheapest=atks.slice().sort(function(a,b){return E_VAL[a.piece[1]]-E_VAL[b.piece[1]];})[0];
+      out.push("Pero el "+E_NAME[moved[1]]+" queda <b>colgado</b> en "+toName+": lo ataca "+E_SAN[cheapest.piece[1]]+eSqName(cheapest.sq)+(defs.length?" y la defensa no compensa el cambio":" y nadie lo defiende")+".");
+    }
+  }
+  /* otras piezas propias colgadas tras la jugada */
+  var i,p2;
+  for(i=0;i<64;i++){p2=after.b[i];if(!p2||p2[0]!==c||p2[1]==="K"||p2[1]==="P"||i===m.to)continue;
+    if(E_VAL[p2[1]]<450)continue;
+    var a2=tAttackers(after,i,eOpp(c)),d2=tAttackers(after,i,c);
+    if(a2.length&&!d2.length){out.push("Además deja el "+E_NAME[p2[1]]+" de "+eSqName(i)+" sin defensa y atacado.");break;}
+  }
+  /* ataca la dama rival */
+  var eq=eKingSq(after,eOpp(c));
+  for(i=0;i<64;i++){p2=after.b[i];if(p2===eOpp(c)+"Q"&&tAttackers(after,i,c).some(function(a){return a.sq===m.to;}))
+    out.push("Y ataca la dama rival en "+eSqName(i)+": ganará un tiempo cuando se retire.");}
+  return out;
+}
+function tHabitual(st,m){
+  var from=eSqName(m.from),to=eSqName(m.to);
+  if(st.full===4&&st.turn==="w"){
+    if(from==="h2"&&to==="h3")return "Es tu jugada habitual: <b>4.h3 te ha dado 41,1&nbsp;% en 151 rápidas</b> y lleva a la partida lenta donde te desinflas entre las jugadas 13 y 20. Contra ...Ac5 puntúas 41,9&nbsp;% en 277: el Evans es el intento de salir de ahí.";
+    if(from==="d2"&&to==="d3")return "4.d3 es tu Pianissimo de siempre: estructura lenta, damas que se cambian y final largo, tu peor terreno contra ...Ac5 (41,9&nbsp;% en 277).";
+    if(from==="c2"&&to==="c3")return "4.c3 sin golpear antes el alfil es tu plan habitual (41,8&nbsp;%): c3 llega sin ganar tiempo. El orden del Evans es b4 primero y c3 después, ganando un tiempo sobre el alfil.";
+  }
+  if(from==="c4"&&to==="f7"&&m.capture&&!eAttacked(st,eSqIdx("f7"),"w"))
+    return "Axf7+ sin apoyo es el sacrificio que ya te ha costado partidas en la Italiana normal: el rey captura y pierdes la pieza. En el Evans f7 se ataca con la dama en b3 protegiendo.";
+  if(from==="b2"&&to==="b4"&&st.full>=9)
+    return "b4 tardío: cuando lo has jugado hacia la jugada 11 te ha dado <b>7,1&nbsp;% en 14 partidas</b>. b4 funciona en la jugada 4, con tiempos, no tarde.";
+  return null;
+}
+
+/* --- Render del entrenador --- */
+function tArrow(from,to,color){
+  var a={f:eFile(from),r:7-eRank(from)},b={f:eFile(to),r:7-eRank(to)};
+  var x1=a.f*100+50,y1=a.r*100+50,x2=b.f*100+50,y2=b.r*100+50;
+  var dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+  var knight=(Math.abs(a.f-b.f)===1&&Math.abs(a.r-b.r)===2)||(Math.abs(a.f-b.f)===2&&Math.abs(a.r-b.r)===1);
+  var d;
+  if(knight){
+    var mx,my;if(Math.abs(a.r-b.r)===2){mx=x1;my=y2;}else{mx=x2;my=y1;}
+    var ddx=x2-mx,ddy=y2-my,dl=Math.hypot(ddx,ddy)||1;
+    d="M"+x1+","+y1+" L"+mx+","+my+" L"+(x2-ddx/dl*30)+","+(y2-ddy/dl*30);
+  }else d="M"+(x1+ux*26)+","+(y1+uy*26)+" L"+(x2-ux*30)+","+(y2-uy*30);
+  var stroke=color==="red"?"#b23a2e":color==="blue"?"#2f6db3":"#177245";
+  return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" marker-end="url(#tah-'+color+')"/>';
+}
+function tRender(){
+  var st=T.display,board=tEl("tboard");board.innerHTML="";
+  var dests={};
+  if(T.selected>=0)T.legal.filter(function(m){return m.from===T.selected;}).forEach(function(m){dests[m.to]=m;});
+  var checkSq=eInCheck(st,st.turn)?eKingSq(st,st.turn):-1;
+  for(var r=7;r>=0;r--)for(var f=0;f<8;f++){
+    var i=eIdx(f,r),pc=st.b[i];
+    var btn=document.createElement("button");btn.type="button";
+    btn.className="sq "+(((f+r)%2===1)?"light":"dark");
+    btn.dataset.sq=i;
+    if(T.lastMove&&(i===T.lastMove.from||i===T.lastMove.to))btn.classList.add("tlast");
+    if(i===T.selected)btn.classList.add("tsel");
+    if(i===checkSq)btn.classList.add("check");
+    btn.setAttribute("aria-label",eSqName(i)+(pc?(", "+E_NAME[pc[1]]+(pc[0]==="w"?" blanco":" negro")):", vacía"));
+    if(f===0){var cr=document.createElement("span");cr.className="coord rank";cr.textContent=r+1;btn.appendChild(cr);}
+    if(r===0){var cf=document.createElement("span");cf.className="coord file";cf.textContent=E_FILES[f];btn.appendChild(cf);}
+    if(dests[i]){var dot=document.createElement("span");dot.className=dests[i].capture?"ring":"dot";btn.appendChild(dot);}
+    if(pc){var sp=document.createElement("span");sp.className="piece "+pc[0];sp.textContent=GLYPH[pc[1]];sp.setAttribute("aria-hidden","true");btn.appendChild(sp);}
+    btn.addEventListener("click",tOnSquare);
+    board.appendChild(btn);
+  }
+  var arrows="";
+  if(T.phase==="white"&&T.hintOn&&T.hint&&!T.busy)arrows+=tArrow(T.hint.from,T.hint.to,"green");
+  if(T.phase==="white"&&T.lastBlack)arrows+=tArrow(T.lastBlack.move.from,T.lastBlack.move.to,"red");
+  if(T.phase==="analysis"&&T.lastBlack)arrows+=tArrow(T.lastBlack.move.from,T.lastBlack.move.to,"red");
+  if(T.phase==="analysisResult"&&T.analysisAlt)arrows+=tArrow(T.analysisAlt.move.from,T.analysisAlt.move.to,"blue");
+  tEl("tarrowg").innerHTML=arrows;
+  /* estado y evaluación */
+  var status="";
+  if(T.busy)status='<span class="think">El entrenador está pensando…</span>';
+  else if(T.phase==="white")status="Tu turno con blancas"+(T.hintOn&&T.hint?" · flecha verde: recomendada":"")+". Toca pieza y destino; puedes jugar otra y te la valoro.";
+  else if(T.phase==="black")status=T.mode==="manual"?"Elige tú la respuesta de las negras: botón o toca pieza negra y destino.":"Las negras están moviendo…";
+  else if(T.phase==="analysis")status="Increpando: posición antes de la jugada negra. Toca una pieza negra y su destino, o elige una alternativa.";
+  else if(T.phase==="analysisResult")status="Análisis de la alternativa. Prueba otra o vuelve a la partida.";
+  else if(T.phase==="over")status=T.overText;
+  tEl("tstatus").innerHTML=status;
+  var cp=T.evalCp,pct=50+50*(2/(1+Math.exp(-cp/350))-1);
+  if(Math.abs(cp)>=E_MATE-1000)pct=cp>0?100:0;
+  tEl("evalfill").style.width=pct+"%";
+  tEl("evalnum").textContent=eFmt(cp);
+  tEl("evalnum").title="Evaluación en peones, perspectiva de las blancas";
+  /* lista de jugadas */
+  var html=T.startMode==="evans"?'<span>1.e4 e5 2.Cf3 Cc6 3.Ac4 Ac5</span> ':"";
+  T.sans.forEach(function(e){html+='<span class="played">'+(e.color==="w"?e.full+".":e.full+"...")+e.san+"</span> ";});
+  tEl("tmovelist").innerHTML=html||"Sin jugadas todavía.";
+  /* chat */
+  tEl("tchat").innerHTML=T.chat.map(function(m){
+    return '<div class="msg '+m.cls+'"><span class="who">'+m.who+"</span>"+m.html+"</div>";
+  }).join("");
+  tEl("whyNotBtn").disabled=!(T.lastBlack&&(T.phase==="white"||T.phase==="over")&&!T.busy);
+  tEl("undoBtn").disabled=!T.undoStack.length||T.busy||T.phase==="analysis"||T.phase==="analysisResult";
+  ["modeAuto","modeManual","modeVaried"].forEach(function(id){
+    var mode=id==="modeAuto"?"auto":id==="modeManual"?"manual":"varied";
+    tEl(id).setAttribute("aria-pressed",T.mode===mode?"true":"false");
+  });
+}
+function tVerdict(html,cls){var v=tEl("tverdict");v.className="verdict "+(cls||"");v.innerHTML=html;}
+function tChat(who,cls,html){T.chat.push({who:who,cls:cls,html:html});}
+function tCandidates(html,buttons){
+  var c=tEl("tcand");
+  if(!buttons||!buttons.length){c.hidden=true;c.innerHTML="";return;}
+  c.hidden=false;c.innerHTML=html;
+  buttons.forEach(function(b){
+    var btn=document.createElement("button");btn.type="button";btn.textContent=b.label;
+    if(b.alt)btn.className="alt";
+    btn.addEventListener("click",b.fn);c.appendChild(btn);
+  });
+}
+function tScrollPanel(){
+  if(window.innerWidth>=900)return;
+  var p=tEl("tpanel"),bc=tEl("tboardbox");
+  var y=p.getBoundingClientRect().top+window.scrollY-bc.offsetHeight-120;
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:Math.max(0,y),behavior:reduce?"auto":"smooth"});
+}
+function tGameOver(st){
+  var legal=eLegal(st);
+  if(!legal.length){
+    if(eInCheck(st,st.turn))return st.turn==="w"?"Jaque mate: ganan las negras. Pulsa «Probar otra jugada» para volver atrás y buscar la defensa.":"¡Jaque mate! Ganas tú. Buena caza del rey.";
+    return "Rey ahogado: tablas.";
+  }
+  if(st.half>=100)return "Tablas por la regla de los 50 movimientos.";
+  var pieces=st.b.filter(Boolean);
+  if(pieces.length<=3&&pieces.every(function(p){return p[1]==="K"||p[1]==="B"||p[1]==="N";}))
+    return "Tablas por material insuficiente.";
+  return null;
+}
+function tPrepareWhite(){
+  T.phase="white";T.display=T.state;T.selected=-1;T.legal=eLegal(T.state);
+  T.analysis=tAnalyze(T.state);
+  T.evalCp=T.analysis.score;
+  var rec=tRecommended(T.state,T.analysis);
+  T.hint=rec.move;T.recBook=rec.book;
+}
+function tReset(startMode){
+  if(T.timer){clearTimeout(T.timer);T.timer=null;}
+  T.startMode=startMode||T.startMode;
+  T.state=T.startMode==="evans"?tEvansState():eInitial();
+  T.sans=[];T.chat=[];T.lastMove=null;T.lastBlack=null;T.undoStack=[];
+  T.busy=false;T.analysisAlt=null;T.overText="";
+  tCandidates("",null);
+  tEl("analysisbar").hidden=true;
+  tPrepareWhite();
+  var intro=T.startMode==="evans"
+    ?"<p>Posición tras <b>1.e4 e5 2.Cf3 Cc6 3.Ac4 Ac5</b>. La flecha verde marca la recomendada (<b>4.b4!</b>), pero juega lo que quieras: te valoro cada jugada y te digo por qué. Cuando muevan las negras, puedes increparlas con «¿Por qué no otra jugada?».</p>"
+    :"<p>Desde la posición inicial. La flecha verde marca la recomendada; juega lo que quieras y te valoro cada jugada. Si llegas a la Italiana contra ...Ac5, el libro Evans se activa solo.</p>";
+  tVerdict('<span class="vhead">A jugar, Ere</span>'+intro,"good");
+  tChat("Entrenador","coach",intro);
+  tRender();
+}
+
+/* --- Flujo de partida --- */
+function tVerdictFor(loss,isBest){
+  if(isBest||loss<=10)return{label:"Excelente",cls:"good"};
+  if(loss<=50)return{label:"Buena jugada",cls:"good"};
+  if(loss<=110)return{label:"Imprecisión",cls:"mid"};
+  if(loss<=220)return{label:"Error",cls:"bad"};
+  return{label:"Error grave",cls:"bad"};
+}
+function tDoWhite(m){
+  var before=T.state,beforeAnalysis=T.analysis,rec=T.hint,recBook=T.recBook;
+  var san=eSAN(before,m,T.legal),full=before.full;
+  T.undoStack.push({state:before,sans:T.sans.slice(),chat:T.chat.slice(),lastBlack:T.lastBlack,lastMove:T.lastMove});
+  var after=eApply(before,m);
+  T.state=after;T.display=after;T.selected=-1;T.lastMove=m;
+  T.sans.push({san:san,full:full,color:"w"});
+  T.phase="black";T.legal=[];T.busy=true;tCandidates("",null);tRender();
+  setTimeout(function(){
+    var afterAnalysis=tAnalyze(after);
+    T.evalCp=afterAnalysis.score;
+    var isRec=rec&&m.from===rec.from&&m.to===rec.to;
+    /* Comparación justa: recomendada y jugada a la misma profundidad */
+    var playedScore=eMoveScore(before,m,T_DEPTH).score;
+    var bestScore=rec?eMoveScore(before,rec,T_DEPTH).score:beforeAnalysis.score;
+    var loss=isRec?0:Math.max(0,bestScore-playedScore);
+    if(Math.abs(bestScore)>=E_MATE-1000||Math.abs(playedScore)>=E_MATE-1000)
+      loss=isRec?0:(playedScore<bestScore-500?999:loss);
+    var v=tVerdictFor(loss,isRec);
+    var habitualEarly=tHabitual(before,m);
+    if(habitualEarly&&!isRec&&loss<=110)v={label:"Tu jugada habitual: a evitar",cls:"mid"};
+    var motifs=tMotifs(before,m,san);
+    var habitual=tHabitual(before,m);
+    var html='<span class="vhead">'+v.label+": "+full+"."+san+"</span>";
+    html+="<p>Evaluación de tu jugada: "+eFmt(playedScore)+" (blancas)"+(rec&&!isRec?"; la recomendada dejaba "+eFmt(bestScore):"")+".";
+    if(!isRec&&rec&&loss>10)html+=" La recomendada era <b>"+full+"."+eSAN(before,rec)+"</b>"+(recBook?" (libro Evans)":" (motor)")+"; pierdes unos "+(loss/100).toFixed(2).replace(".",",")+" peones de evaluación.";
+    else if(!isRec&&rec)html+=" El motor no la castiga frente a <b>"+full+"."+eSAN(before,rec)+"</b>"+(recBook?" (libro Evans)":"")+", pero mira el motivo de fondo.";
+    else if(recBook)html+=" Es la jugada del libro Evans.";
+    html+="</p>";
+    if(recBook&&isRec&&recBook.why)html+="<p>"+recBook.why+"</p>";
+    if(recBook&&isRec&&recBook.contrast)html+="<p>"+recBook.contrast+"</p>";
+    if(habitual)html+="<p>"+habitual+"</p>";
+    if(motifs.length)html+="<p>"+motifs.join(" ")+"</p>";
+    if(!motifs.length&&!isRec)html+="<p>No crea amenazas ni mejora la posición como la recomendada; el rival respira y se desarrolla gratis.</p>";
+    if(afterAnalysis.pv&&afterAnalysis.pv.length)
+      html+='<p class="pv">Lo que más teme el motor ahora: '+ePVSan(after,afterAnalysis.pv,5)+"</p>";
+    tVerdict(html,v.cls);
+    tChat("Entrenador · tu "+full+"."+san,"coach",html);
+    T.busy=false;
+    var over=tGameOver(after);
+    if(over){T.phase="over";T.overText=over;tChat("Entrenador","coach","<p>"+over+"</p>");tRender();tScrollPanel();return;}
+    T.blackAnalysis=afterAnalysis;
+    tBlackTurn();
+    tRender();
+  },40);
+}
+function tBlackTurn(){
+  T.phase="black";T.display=T.state;T.selected=-1;T.legal=eLegal(T.state);
+  if(T.mode==="manual"){
+    var st=T.state,book=tBookMoves(st),btns=[],seen={};
+    book.forEach(function(b){
+      var m=tFindLegal(st,b.from,b.to);if(!m)return;seen[m.from+"-"+m.to]=1;
+      btns.push({label:st.full+"..."+eSAN(st,m)+" · normal",fn:function(){tDoBlack(m);}});
+    });
+    var ranked=tAnalyze(st,true).ranked;
+    ranked.slice(0,5).forEach(function(r){
+      var k=r.move.from+"-"+r.move.to;if(seen[k])return;seen[k]=1;
+      btns.push({label:st.full+"..."+eSAN(st,r.move),fn:function(){tDoBlack(r.move);}});
+    });
+    /* capturas disponibles que no estén ya */
+    T.legal.filter(function(m){return m.capture;}).forEach(function(m){
+      var k=m.from+"-"+m.to;if(seen[k])return;seen[k]=1;
+      btns.push({label:st.full+"..."+eSAN(st,m)+" · captura",fn:function(){tDoBlack(m);}});
+    });
+    tCandidates('<span class="candlabel">Respuestas negras: elige una o toca cualquier pieza negra en el tablero</span>',btns);
+    tRender();
+  }else{
+    tCandidates("",null);tRender();
+    T.timer=setTimeout(function(){
+      T.timer=null;
+      var st=T.state,book=tBookMoves(st),m=null;
+      if(T.mode==="auto"&&book.length)m=tFindLegal(st,book[0].from,book[0].to);
+      if(!m){
+        var an=T.blackAnalysis||tAnalyze(st);
+        if(T.mode==="varied"){
+          var ranked=tAnalyze(st,true).ranked;
+          var top=ranked.length?ranked[0].score:0;
+          var pool=ranked.filter(function(r){return r.score>=top-80;}).slice(0,4);
+          if(book.length&&Math.random()<0.4)m=tFindLegal(st,book[0].from,book[0].to);
+          if(!m&&pool.length)m=pool[Math.floor(Math.random()*pool.length)].move;
+        }
+        if(!m)m=an.best;
+      }
+      if(m)tDoBlack(m);
+    },750);
+  }
+}
+function tDoBlack(m){
+  if(T.timer){clearTimeout(T.timer);T.timer=null;}
+  var before=T.state,san=eSAN(before,m,eLegal(before)),full=before.full;
+  var book=tBookMoves(before).filter(function(b){return b.from===m.from&&b.to===m.to;})[0];
+  var after=eApply(before,m);
+  T.state=after;T.display=after;T.selected=-1;T.lastMove=m;
+  T.sans.push({san:san,full:full,color:"b"});
+  T.lastBlack={before:before,move:m,san:san,full:full,after:after};
+  T.phase="white";T.busy=true;tCandidates("",null);tRender();
+  setTimeout(function(){
+    tPrepareWhite();
+    var motifs=tMotifs(before,m,san);
+    var html='<span class="vhead">Las negras juegan '+full+"..."+san+"</span>";
+    if(book&&book.why)html+="<p>"+book.why+"</p>";
+    if(motifs.length)html+="<p>"+motifs.join(" ")+"</p>";
+    if(!book&&!motifs.length)html+="<p>Jugada sólida del motor: mejora su posición sin darte nada gratis.</p>";
+    html+="<p>Evaluación tras su jugada: <b>"+eFmt(T.evalCp)+"</b> (blancas). Tu turno"+(T.hintOn&&T.hint?", flecha verde con la recomendada":"")+". Si no te convence su jugada, increpa con «¿Por qué no otra jugada?».</p>";
+    if(T.analysis.pv&&T.analysis.pv.length)
+      html+='<p class="pv">Tu mejor continuación según el motor: '+ePVSan(T.state,T.analysis.pv,5)+"</p>";
+    tVerdict(html,"");
+    tChat("Entrenador · negras "+full+"..."+san,"black",html);
+    T.busy=false;
+    var over=tGameOver(after);
+    if(over){T.phase="over";T.overText=over;tChat("Entrenador","coach","<p>"+over+"</p>");}
+    tRender();
+  },40);
+}
+function tUndo(){
+  if(T.timer){clearTimeout(T.timer);T.timer=null;}
+  var u=T.undoStack.pop();if(!u)return;
+  T.state=u.state;T.sans=u.sans;T.chat=u.chat;T.lastBlack=u.lastBlack;T.lastMove=u.lastMove;
+  T.busy=false;tCandidates("",null);tEl("analysisbar").hidden=true;
+  tPrepareWhite();
+  var html='<span class="vhead">Vuelta atrás</span><p>Estás otra vez antes de tu última jugada. Prueba otra y compara la valoración: la flecha verde sigue marcando la recomendada.</p>';
+  tVerdict(html,"mid");tChat("Entrenador","coach",html);
+  tRender();
+}
+/* --- Increpar a las negras --- */
+function tEnterAnalysis(){
+  if(!T.lastBlack)return;
+  T.phase="analysis";T.display=T.lastBlack.before;T.selected=-1;
+  T.legal=eLegal(T.display);T.analysisAlt=null;
+  var st=T.display,btns=[],seen={};
+  var playedKey=T.lastBlack.move.from+"-"+T.lastBlack.move.to;
+  /* primero las capturas que no hizo: lo que Ere suele preguntar */
+  T.legal.filter(function(m){return m.capture;}).forEach(function(m){
+    var k=m.from+"-"+m.to;seen[k]=1;
+    if(k===playedKey)return;
+    btns.push({label:"¿Por qué no "+st.full+"..."+eSAN(st,m)+"?",alt:true,fn:function(){tDoAnalysisAlt(m);}});
+  });
+  tAnalyze(st,true).ranked.slice(0,5).forEach(function(r){
+    var k=r.move.from+"-"+r.move.to;if(seen[k]||k===playedKey)return;seen[k]=1;
+    btns.push({label:"¿Por qué no "+st.full+"..."+eSAN(st,r.move)+"?",alt:true,fn:function(){tDoAnalysisAlt(r.move);}});
+  });
+  btns.push({label:"Volver a la partida",fn:tExitAnalysis});
+  tCandidates('<span class="candlabel alt">Increpa: elige la alternativa negra o toca pieza negra y destino en el tablero</span>',btns);
+  var bar=tEl("analysisbar");bar.hidden=false;
+  bar.innerHTML="<b>Modo increpar.</b> Las negras jugaron <b>"+T.lastBlack.full+"..."+T.lastBlack.san+"</b> (flecha roja). Pregunta por cualquier otra: capturas que no hizo incluidas.";
+  tVerdict('<span class="vhead">¿Por qué no otra jugada?</span><p>Elige una alternativa y el motor la valora frente a '+T.lastBlack.full+"..."+T.lastBlack.san+", con el porqué.</p>","mid");
+  tRender();tScrollPanel();
+}
+function tExitAnalysis(){
+  T.display=T.state;T.analysisAlt=null;tCandidates("",null);
+  tEl("analysisbar").hidden=true;
+  if(tGameOver(T.state)){T.phase="over";}
+  else tPrepareWhite();
+  tVerdict('<span class="vhead">De vuelta a la partida</span><p>Tu turno con blancas.</p>',"");
+  tRender();
+}
+function tDoAnalysisAlt(m){
+  var before=T.lastBlack.before,full=before.full;
+  var san=eSAN(before,m,eLegal(before));
+  T.busy=true;T.selected=-1;tRender();
+  setTimeout(function(){
+    var alt=eMoveScore(before,m,T_DEPTH);
+    var played=eMoveScore(before,T.lastBlack.move,T_DEPTH);
+    /* delta desde la perspectiva negra: positivo = la alternativa era mejor para las negras */
+    var delta=played.score-alt.score;
+    T.display=alt.after;T.analysisAlt={move:m};T.phase="analysisResult";T.legal=[];
+    T.evalCp=alt.score;T.busy=false;
+    var verdict,cls;
+    if(delta>=150){verdict="Tenías razón en increpar: era bastante mejor para las negras.";cls="bad";}
+    else if(delta>=50){verdict="Era algo mejor para las negras que lo jugado.";cls="mid";}
+    else if(delta>=-50){verdict="Parecida a la jugada hecha: no cambia gran cosa.";cls="mid";}
+    else if(delta>=-150){verdict="Peor que la jugada hecha: por eso no la hizo.";cls="good";}
+    else{verdict="Mucho peor: por eso no la hizo. Era una trampa.";cls="good";}
+    var motifs=tMotifs(before,m,san);
+    var html='<span class="vhead">¿Y si '+full+"..."+san+"?</span>";
+    html+="<p><b>"+verdict+"</b> Evaluación tras "+full+"..."+san+": "+eFmt(alt.score)+"; tras lo jugado ("+full+"..."+T.lastBlack.san+"): "+eFmt(played.score)+" (blancas).</p>";
+    if(motifs.length)html+="<p>"+motifs.join(" ")+"</p>";
+    /* compensación tipo Cd5 tras captura central en d4 */
+    if(eSqName(m.to)==="d4"&&m.capture&&before.b[eSqIdx("c3")]==="wN"){
+      var extra="Ojo a la compensación blanca: tras Cxd4 Axd4 viene <b>Cd5</b>, que ataca la dama";
+      if(before.b[eSqIdx("e7")]==="bQ")extra+=" de e7";
+      extra+=" y las casillas f6 y c7";
+      if(before.b[eSqIdx("g5")]==="wB"&&before.b[eSqIdx("f6")]==="bN")extra+=", con el caballo de f6 clavado por Ag5";
+      extra+=". Las negras ganan el peón, pero tú te quedas con la iniciativa y el rey negro aún en el centro: ese es el trato del Evans.";
+      html+="<p>"+extra+"</p>";
+    }
+    if(alt.pv&&alt.pv.length)
+      html+='<p class="pv">Respuesta blanca que ve el motor: '+ePVSan(alt.after,alt.pv,5)+"</p>";
+    if(played.pv&&played.pv.length)
+      html+='<p class="pv">Tras lo jugado, la línea principal era: '+ePVSan(played.after,played.pv,5)+"</p>";
+    tVerdict(html,cls);
+    tChat("Entrenador · ¿y si "+full+"..."+san+"?","coach",html);
+    tCandidates('<span class="candlabel alt">Seguir increpando o volver</span>',[
+      {label:"Probar otra alternativa",alt:true,fn:tEnterAnalysis},
+      {label:"Volver a la partida",fn:tExitAnalysis}
+    ]);
+    tRender();tScrollPanel();
+  },40);
+}
+/* --- Toque en el tablero --- */
+function tAllowedColor(){
+  if(T.busy)return null;
+  if(T.phase==="white")return "w";
+  if(T.phase==="black"&&T.mode==="manual")return "b";
+  if(T.phase==="analysis")return "b";
+  return null;
+}
+function tOnSquare(ev){
+  var color=tAllowedColor();if(!color)return;
+  var i=parseInt(ev.currentTarget.dataset.sq,10),st=T.display,pc=st.b[i];
+  if(T.selected<0){
+    if(pc&&pc[0]===color){T.selected=i;tRender();}
+    return;
+  }
+  if(i===T.selected){T.selected=-1;tRender();return;}
+  if(pc&&pc[0]===color){T.selected=i;tRender();return;}
+  var from=T.selected;
+  var options=T.legal.filter(function(m){return m.from===from&&m.to===i;});
+  if(!options.length){
+    var box=tEl("tboardbox");box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake");
+    tVerdict('<span class="vhead">Jugada ilegal</span><p>Esa pieza no puede ir ahí. Los puntos verdes marcan los destinos legales de la pieza tocada.</p>',"bad");
+    return;
+  }
+  T.selected=-1;
+  if(options[0].promo&&options.length>1){
+    T.pendingPromo={from:from,to:i};
+    tEl("promo").hidden=false;
+    return;
+  }
+  tExecute(options[0]);
+}
+function tExecute(m){
+  if(T.phase==="white")tDoWhite(m);
+  else if(T.phase==="black")tDoBlack(m);
+  else if(T.phase==="analysis")tDoAnalysisAlt(m);
+}
+
+/* --- Controles --- */
+function tSetMode(mode){
+  T.mode=mode;
+  if(T.phase==="black"&&!T.busy){
+    if(T.timer){clearTimeout(T.timer);T.timer=null;}
+    tBlackTurn();
+  }
+  tRender();
+}
+tEl("modeAuto").addEventListener("click",function(){tSetMode("auto");});
+tEl("modeManual").addEventListener("click",function(){tSetMode("manual");});
+tEl("modeVaried").addEventListener("click",function(){tSetMode("varied");});
+tEl("undoBtn").addEventListener("click",tUndo);
+tEl("restartBtn").addEventListener("click",function(){tReset(T.startMode);});
+tEl("startEvansBtn").addEventListener("click",function(){tReset("evans");});
+tEl("startInitialBtn").addEventListener("click",function(){tReset("initial");});
+tEl("whyNotBtn").addEventListener("click",tEnterAnalysis);
+tEl("hintToggle").addEventListener("change",function(ev){T.hintOn=ev.target.checked;tRender();});
+document.querySelectorAll("#promo [data-promo]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    tEl("promo").hidden=true;
+    if(!T.pendingPromo)return;
+    var m=tFindLegal(T.display,T.pendingPromo.from,T.pendingPromo.to,btn.dataset.promo);
+    T.pendingPromo=null;
+    if(m)tExecute(m);
+  });
+});
+tEl("tabTrainer").addEventListener("click",function(){
+  tEl("trainer").hidden=false;tEl("repertorio").hidden=true;
+  tEl("tabTrainer").setAttribute("aria-pressed","true");
+  tEl("tabRep").setAttribute("aria-pressed","false");
+});
+tEl("tabRep").addEventListener("click",function(){
+  tEl("trainer").hidden=true;tEl("repertorio").hidden=false;
+  tEl("tabTrainer").setAttribute("aria-pressed","false");
+  tEl("tabRep").setAttribute("aria-pressed","true");
+});
+tReset("evans");
+</script>
+
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script></body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "Entrenador Evans",
+  "short_name": "Evans",
+  "description": "Entrenador interactivo de ajedrez: gambito Evans contra 3...Ac5",
+  "lang": "es",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#1b1e26",
+  "theme_color": "#1b1e26",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
