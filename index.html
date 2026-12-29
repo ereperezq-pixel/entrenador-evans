@@ -63,7 +63,7 @@
     line-height:1;min-height:0;
     -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   .sq.light{background:var(--sq-light)} .sq.dark{background:var(--sq-dark)}
-  .sq .coord{position:absolute;font-size:11px;font-weight:900;pointer-events:none;z-index:2}
+  .sq .coord{position:absolute;font-size:11px;font-weight:900;pointer-events:none;z-index:5}
   .sq .coord.rank{top:5px;left:6px}.sq .coord.file{bottom:5px;right:7px}
   .sq.light .coord{color:#579a49}.sq.dark .coord{color:#eef3cf}
   .sq::after{content:"";position:absolute;inset:3px;border-radius:20%;pointer-events:none;z-index:1}
@@ -74,10 +74,10 @@
     background:rgba(13,110,55,.62);box-shadow:0 0 0 3px rgba(255,255,255,.55)}
   .sq .ring{position:absolute;inset:4%;border-radius:50%;z-index:3;pointer-events:none;
     border:5px solid rgba(13,110,55,.7);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
-  .piece{pointer-events:none;position:relative;z-index:2;width:92%;height:92%;
+  .piece{pointer-events:none;position:relative;z-index:2;width:99%;height:99%;
     display:flex;align-items:center;justify-content:center;will-change:transform}
   .piece svg{width:100%;height:100%;display:block;
-    filter:drop-shadow(0 3px 2px rgba(20,40,20,.35))}
+    filter:drop-shadow(0 2px 1px rgba(15,35,18,.4))}
   .arrows{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);
     pointer-events:none;z-index:4}
 
@@ -154,7 +154,7 @@
   .promorow{display:flex;gap:10px}
   .promorow button{flex:1;padding:10px 0 8px;border-radius:20px;cursor:pointer;min-height:84px;
     border:1.5px solid var(--line);background:var(--sq-light)}
-  .promorow button svg{width:54px;height:54px;display:block;margin:0 auto}
+  .promorow button svg{width:66px;height:66px;display:block;margin:0 auto}
   .promorow button small{display:block;font-size:.85rem;font-weight:800;color:var(--ink);margin-top:3px}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   .shake{animation:shake .3s ease 2}
@@ -499,20 +499,20 @@ function eFmt(cp){
 /* Piezas redondeadas propias en SVG: siluetas llenas, bordes suaves.
    F = relleno, S = contorno, D = detalle interior. */
 var PIECE_ART={
-P:'<circle cx="50" cy="27" r="14"/><path d="M37 50 Q50 41 63 50 L67 69 Q50 76 33 69 Z"/><rect x="27" y="72" width="46" height="12" rx="6"/>',
-R:'<path d="M28 20 H41 V31 H46 V20 H54 V31 H59 V20 H72 V41 Q72 46 67 46 H33 Q28 46 28 41 Z"/><path d="M37 50 H63 L66 69 H34 Z"/><rect x="27" y="72" width="46" height="12" rx="6"/>',
-N:'<path d="M69 84 V68 Q69 54 59 45 L49 37 Q45 24 35 17 L31 28 L20 38 Q15 44 21 47 L33 51 Q28 59 30 68 L32 84 Z"/><path d="M69 84 H32" fill="none"/><circle cx="40" cy="36" r="3.2" fill="D" stroke="none"/><path d="M52 40 Q60 50 60 64" fill="none" stroke="D" stroke-width="4" stroke-linecap="round"/>',
-B:'<circle cx="50" cy="15" r="6.5"/><path d="M50 23 Q68 37 66 55 Q64 68 50 69 Q36 68 34 55 Q32 37 50 23 Z"/><path d="M42 53 L58 37" fill="none" stroke="D" stroke-width="5" stroke-linecap="round"/><rect x="33" y="70" width="34" height="8" rx="4"/><rect x="27" y="80" width="46" height="11" rx="5.5"/>',
-Q:'<circle cx="27" cy="27" r="6"/><circle cx="38.5" cy="18" r="6"/><circle cx="50" cy="15" r="6.5"/><circle cx="61.5" cy="18" r="6"/><circle cx="73" cy="27" r="6"/><path d="M27 31 L38 46 L50 25 L62 46 L73 31 L69 59 Q50 67 31 59 Z"/><circle cx="50" cy="50" r="4" fill="D" stroke="none"/><rect x="31" y="63" width="38" height="8" rx="4"/><rect x="26" y="74" width="48" height="12" rx="6"/>',
-K:'<path d="M46 9 H54 V16 H61 V24 H54 V31 H46 V24 H39 V16 H46 Z"/><path d="M31 43 Q50 33 69 43 L66 63 Q50 70 34 63 Z"/><path d="M50 44 V58 M43 51 H57" fill="none" stroke="D" stroke-width="4" stroke-linecap="round"/><rect x="31" y="65" width="38" height="8" rx="4"/><rect x="26" y="76" width="48" height="12" rx="6"/>'
+P:'<circle cx="50" cy="24" r="18"/><path d="M30 52 Q50 41 70 52 L76 72 Q50 81 24 72 Z"/><path d="M33 59 Q50 67 67 59" fill="none" stroke="D" stroke-width="5.5" stroke-linecap="round"/><rect x="14" y="74" width="72" height="16" rx="8"/>',
+R:'<path d="M16 13 H32 V28 H40 V13 H60 V28 H68 V13 H84 V42 Q84 49 77 49 H23 Q16 49 16 42 Z"/><path d="M28 53 H72 L76 72 H24 Z"/><path d="M33 63 H67" fill="none" stroke="D" stroke-width="5.5" stroke-linecap="round"/><rect x="15" y="74" width="70" height="16" rx="8"/>',
+N:'<path d="M78 78 V63 Q78 47 64 37 L53 28 Q48 13 34 6 L29 22 L14 37 Q8 44 16 49 L30 54 Q23 63 26 78 Z"/><circle cx="38" cy="32" r="4.2" fill="D" stroke="none"/><circle cx="21" cy="43" r="3" fill="D" stroke="none"/><path d="M52 30 Q64 42 65 63 M43 36 Q53 46 54 62" fill="none" stroke="D" stroke-width="5" stroke-linecap="round"/><rect x="17" y="78" width="65" height="13" rx="6.5"/>',
+B:'<circle cx="50" cy="11" r="7.5"/><path d="M50 19 Q75 36 72 57 Q69 73 50 74 Q31 73 28 57 Q25 36 50 19 Z"/><path d="M38 59 L63 34" fill="none" stroke="D" stroke-width="7" stroke-linecap="round"/><rect x="27" y="71" width="46" height="10" rx="5"/><rect x="17" y="82" width="66" height="11" rx="5.5"/>',
+Q:'<circle cx="18" cy="26" r="7.5"/><circle cx="34" cy="15" r="7.5"/><circle cx="50" cy="11" r="8"/><circle cx="66" cy="15" r="7.5"/><circle cx="82" cy="26" r="7.5"/><path d="M18 33 L34 51 L50 23 L66 51 L82 33 L76 65 Q50 74 24 65 Z"/><circle cx="50" cy="53" r="5.5" fill="D" stroke="none"/><path d="M33 60 Q50 67 67 60" fill="none" stroke="D" stroke-width="5" stroke-linecap="round"/><rect x="25" y="68" width="50" height="10" rx="5"/><rect x="17" y="79" width="66" height="13" rx="6.5"/>',
+K:'<path d="M44 5 H56 V13 H66 V25 H56 V34 H44 V25 H34 V13 H44 Z"/><path d="M23 47 Q50 34 77 47 L73 69 Q50 77 27 69 Z"/><path d="M50 48 V63 M41 55 H59" fill="none" stroke="D" stroke-width="5.5" stroke-linecap="round"/><rect x="25" y="70" width="50" height="10" rx="5"/><rect x="17" y="81" width="66" height="12" rx="6"/>'
 };
 function pieceSvg(type,color){
-  var fill=color==="w"?"#fffdf4":"#26302a";
-  var stroke=color==="w"?"#2e4234":"#eef3cf";
-  var detail=color==="w"?"#5b7263":"#cfe0c8";
+  var fill=color==="w"?"#ffffff":"#131915";
+  var stroke=color==="w"?"#17281c":"#fff6d8";
+  var detail=color==="w"?"#2c4a35":"#f5ecca";
   var art=PIECE_ART[type].split("D").join(detail);
   return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
-    +'<g fill="'+fill+'" stroke="'+stroke+'" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">'
+    +'<g fill="'+fill+'" stroke="'+stroke+'" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">'
     +art+'</g></svg>';
 }
 var DEPTH=3;
